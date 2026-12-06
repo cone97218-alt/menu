@@ -27,6 +27,15 @@ function bootstrap() {
   setupContextMenuListeners();
   mountSettingsDrawer();
 
+  // Hydrate newer preferences from IndexedDB if localStorage was full on previous session
+  store.hydrateFromIDB().then((hydrated) => {
+    if (!hydrated || lifecycle.disposed) return;
+    const latest = store.get();
+    applyFullscreenMode(latest.fullscreenEnabled, latest.fullscreenHideSendForm);
+    applyNativeMenuFilters();
+    mountSettingsDrawer();
+  });
+
   // Expose minimal public API for future companion scripts (e.g., refactored read plugin)
   host.STQuickMenu = {
     version: BUILD_HASH,
