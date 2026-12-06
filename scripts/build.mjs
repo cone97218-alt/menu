@@ -91,6 +91,9 @@ const loaderContent = `/* ST Quick Menu - Remote Hot-Reload Loader (Tavern Helpe
   const BRANCH = 'main';
   const BUNDLE_PATH = 'dist/st-menu.bundle.js';
   const VERSION_PATH = 'dist/version.json';
+  const CACHE_DB_NAME = 'st_quick_menu_cache_db';
+  const CACHE_STORE_NAME = 'scripts';
+  const CACHE_KEY = 'bundle_v1';
   const CACHE_CODE_KEY = 'st_menu_loader_code_v1';
   const CACHE_HASH_KEY = 'st_menu_loader_hash_v1';
   const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -98,6 +101,61 @@ const loaderContent = `/* ST Quick Menu - Remote Hot-Reload Loader (Tavern Helpe
 
   const host = (window.parent && window.parent !== window) ? window.parent : window;
   let reloadInFlight = false;
+
+  // IndexedDB cache (avoids 5MB localStorage quota limits) with graceful no-op fallback
+  function openCacheDB() {
+    return new Promise((resolve, reject) => {
+      if (!host.indexedDB) { reject(new Error('No IDB')); return; }
+      const req = host.indexedDB.open(CACHE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(CACHE_STORE_NAME)) {
+          db.createObjectStore(CACHE_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IDB open error'));
+    });
+  }
+
+  async function readCache() {
+    try {
+      const db = await openCacheDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(CACHE_STORE_NAME, 'readonly');
+        const req = tx.objectStore(CACHE_STORE_NAME).get(CACHE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      try {
+        const code = host.localStorage.getItem(CACHE_CODE_KEY);
+        const hash = host.localStorage.getItem(CACHE_HASH_KEY) || '';
+        return code ? { code, hash } : null;
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  async function writeCache(code, hash) {
+    // Clean up any legacy localStorage copy to free space for ST
+    try { host.localStorage.removeItem(CACHE_CODE_KEY); } catch {}
+    try {
+      const db = await openCacheDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(CACHE_STORE_NAME, 'readwrite');
+        tx.objectStore(CACHE_STORE_NAME).put({ code, hash }, CACHE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (e) {
+      console.warn('[ST-Menu] IDB cache write skipped:', e);
+    }
+    try {
+      if (hash) host.localStorage.setItem(CACHE_HASH_KEY, hash);
+    } catch {}
+  }
 
   function firstFulfilled(promises) {
     return new Promise((resolve, reject) => {
@@ -203,7 +261,8 @@ const loaderContent = `/* ST Quick Menu - Remote Hot-Reload Loader (Tavern Helpe
     if (reloadInFlight) return { status: 'busy' };
     reloadInFlight = true;
     try {
-      const cachedHash = host.localStorage.getItem(CACHE_HASH_KEY) || '';
+      const cached = await readCache();
+      const cachedHash = (cached && cached.hash) || '';
       const sha = await resolveLatestSha();
       const versionRaw = await fetchFileStaleProof(VERSION_PATH, sha);
       const meta = JSON.parse(versionRaw);
@@ -221,10 +280,10 @@ const loaderContent = `/* ST Quick Menu - Remote Hot-Reload Loader (Tavern Helpe
         throw new Error('远端脚本校验失败');
       }
 
-      host.localStorage.setItem(CACHE_CODE_KEY, code);
-      if (remoteHash) host.localStorage.setItem(CACHE_HASH_KEY, remoteHash);
-
+      // Run immediately; cache write failure must NEVER block execution
       runBundle(code);
+      await writeCache(code, remoteHash);
+
       if (host.toastr) {
         const msg = cachedHash && remoteHash && cachedHash !== remoteHash
           ? '已热更新至 ' + remoteHash
@@ -248,24 +307,27 @@ const loaderContent = `/* ST Quick Menu - Remote Hot-Reload Loader (Tavern Helpe
 
   host[LOADER_SYM] = {
     checkAndReload,
-    getCachedHash: () => host.localStorage.getItem(CACHE_HASH_KEY) || '',
+    getCachedHash: () => {
+      try { return host.localStorage.getItem(CACHE_HASH_KEY) || ''; } catch { return ''; }
+    },
     repo: REPO,
   };
 
-  // 0ms instant boot from localStorage cache, then background update check
-  const cachedCode = host.localStorage.getItem(CACHE_CODE_KEY);
-  if (cachedCode) {
-    try {
-      runBundle(cachedCode);
-    } catch (e) {
-      console.error('[ST-Menu] Cached boot failed, fetching fresh copy:', e);
-      checkAndReload({ silent: false, force: true });
-      return;
+  // Instant boot from IndexedDB cache, then background update check
+  readCache().then((cached) => {
+    if (cached && cached.code) {
+      try {
+        runBundle(cached.code);
+      } catch (e) {
+        console.error('[ST-Menu] Cached boot failed, fetching fresh copy:', e);
+        checkAndReload({ silent: false, force: true });
+        return;
+      }
+      checkAndReload({ silent: true, force: false });
+    } else {
+      checkAndReload({ silent: true, force: true });
     }
-    checkAndReload({ silent: true, force: false });
-  } else {
-    checkAndReload({ silent: true, force: true });
-  }
+  });
 })();
 `;
 

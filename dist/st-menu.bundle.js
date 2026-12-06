@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 7a60bd6fe5 | 2026-12-06T20:40:49.351Z */
+/* ST Quick Menu Bundle | Build: 7a60bd6fe5 | 2026-12-06T20:43:36.250Z */
 (function () {
   'use strict';
   const BUILD_HASH = "7a60bd6fe5";
-  const BUILD_TIME = "2026-12-06T20:40:49.351Z";
+  const BUILD_TIME = "2026-12-06T20:43:36.250Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
