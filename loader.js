@@ -11,14 +11,30 @@
   const LOADER_SYM = Symbol.for('st-quick-menu-loader');
 
   const host = (window.parent && window.parent !== window) ? window.parent : window;
+  const HostAC = host.AbortController || AbortController;
   let reloadInFlight = false;
 
-  function fetchWithTimeout(url, timeoutMs = 6000) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  function firstFulfilled(promises) {
+    return new Promise((resolve, reject) => {
+      let remaining = promises.length;
+      if (!remaining) { reject(new Error('Empty promises')); return; }
+      const errors = [];
+      promises.forEach((p, idx) => {
+        Promise.resolve(p).then(resolve, (err) => {
+          errors[idx] = err;
+          remaining--;
+          if (remaining === 0) reject(errors[0] || new Error('All sources failed'));
+        });
+      });
+    });
+  }
+
+  function fetchWithTimeout(url, timeoutMs = 7000) {
+    const ctrl = new HostAC();
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, timeoutMs);
     return host.fetch(url, { cache: 'no-store', signal: ctrl.signal })
       .then((res) => {
-        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.text();
       })
       .finally(() => clearTimeout(timer));
@@ -44,13 +60,13 @@
         'https://fastly.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
         'https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + filePath,
       ];
-      return Promise.any(urls.map((u) => fetchWithTimeout(u, 7000)));
+      return firstFulfilled(urls.map((u) => fetchWithTimeout(u, 8000)));
     }
     // No SHA: raw first, then purge jsDelivr, then jsDelivr fallback
     try {
       return await fetchWithTimeout(
         'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + filePath + '?t=' + Date.now(),
-        7000
+        8000
       );
     } catch {
       try {
@@ -61,7 +77,7 @@
       } catch {}
       return fetchWithTimeout(
         'https://cdn.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath + '?t=' + Date.now(),
-        7000
+        8000
       );
     }
   }
@@ -105,15 +121,16 @@
         const msg = cachedHash && remoteHash && cachedHash !== remoteHash
           ? '已热更新至 ' + remoteHash
           : '已加载最新版本 (' + (remoteHash || 'latest') + ')';
-        if (!silent || (cachedHash && cachedHash !== remoteHash)) {
+        if (!silent || !cachedHash || cachedHash !== remoteHash) {
           host.toastr.success(msg, '消息操作菜单');
         }
       }
       return { status: 'updated', hash: remoteHash, prevHash: cachedHash };
     } catch (err) {
       console.error('[ST-Menu] Update check failed:', err);
-      if (!silent && host.toastr) {
-        host.toastr.error('检查更新失败: ' + (err && err.message ? err.message : String(err)), '消息操作菜单');
+      const hasRunning = typeof host[RUNTIME_SYM] === 'function';
+      if ((!silent || !hasRunning) && host.toastr) {
+        host.toastr.error('拉取脚本失败: ' + (err && err.message ? err.message : String(err)), '消息操作菜单');
       }
       return { status: 'error', error: err };
     } finally {

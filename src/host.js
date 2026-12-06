@@ -1,8 +1,10 @@
 const host = (window.parent && window.parent !== window) ? window.parent : window;
 const doc = host.document;
 
+const HostAbortController = host.AbortController || AbortController;
+
 const lifecycle = {
-  ac: new AbortController(),
+  ac: new HostAbortController(),
   cleanups: [],
   styleEls: [],
   domEls: [],
