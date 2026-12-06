@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 374ca1ce14 | 2026-12-06T21:01:53.516Z */
+/* ST Quick Menu Bundle | Build: 30e92b9034 | 2026-12-06T21:10:07.242Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "374ca1ce14";
-  const BUILD_TIME = "2026-12-06T21:01:53.516Z";
+  const BUILD_HASH = "30e92b9034";
+  const BUILD_TIME = "2026-12-06T21:10:07.242Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -286,16 +286,6 @@ const BUILTIN_ITEMS = [
     label: '提示词查看器',
     shortLabel: '提示词',
     icon: 'fa-solid fa-magnifying-glass',
-    scope: 'global',
-    category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'extRandomInspect',
-    label: '注入透视 (随机宏)',
-    shortLabel: '透视',
-    icon: 'fa-solid fa-dice',
     scope: 'global',
     category: 'preset-ext',
     defaultEnabled: false,
@@ -2351,6 +2341,10 @@ function isHiddenBySillyTavernItself(el) {
   if (el.hidden) return true;
   if (el.classList.contains('displayNone') || el.classList.contains('hidden')) return true;
   if (el.style && el.style.display === 'none') return true;
+  try {
+    const cs = host.getComputedStyle(el);
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return true;
+  } catch {}
   return false;
 }
 
@@ -3984,16 +3978,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
           .find((el) => el.textContent && el.textContent.includes('提示词查看器'));
         if (promptBtn) triggerClick(promptBtn);
         else notify('warning', '未找到酒馆助手(JS-Slash-Runner)提示词查看器接口');
-        break;
-      }
-
-      case 'extRandomInspect': {
-        const rm = host.RandomMacro || window.RandomMacro;
-        if (rm && typeof rm.openInspect === 'function') {
-          await rm.openInspect();
-        } else {
-          notify('warning', '未找到随机宏引擎扩展或未启用');
-        }
         break;
       }
 

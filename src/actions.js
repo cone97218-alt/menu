@@ -339,16 +339,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'extRandomInspect': {
-        const rm = host.RandomMacro || window.RandomMacro;
-        if (rm && typeof rm.openInspect === 'function') {
-          await rm.openInspect();
-        } else {
-          notify('warning', '未找到随机宏引擎扩展或未启用');
-        }
-        break;
-      }
-
       case 'extImageTag': {
         if (mesId == null) return;
         const tagBtn = doc.querySelector(`#chat .mes[mesid="${mesId}"] .bbi-tag-action`);

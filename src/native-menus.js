@@ -97,6 +97,10 @@ function isHiddenBySillyTavernItself(el) {
   if (el.hidden) return true;
   if (el.classList.contains('displayNone') || el.classList.contains('hidden')) return true;
   if (el.style && el.style.display === 'none') return true;
+  try {
+    const cs = host.getComputedStyle(el);
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return true;
+  } catch {}
   return false;
 }
 

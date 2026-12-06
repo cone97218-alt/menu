@@ -286,16 +286,6 @@ const BUILTIN_ITEMS = [
     defaultGrid: false,
   },
   {
-    id: 'extRandomInspect',
-    label: '注入透视 (随机宏)',
-    shortLabel: '透视',
-    icon: 'fa-solid fa-dice',
-    scope: 'global',
-    category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
     id: 'extImageTag',
     label: '生成生图 Tag (柏宝绘)',
     shortLabel: '生图',
