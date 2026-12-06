@@ -11,7 +11,6 @@
   const LOADER_SYM = Symbol.for('st-quick-menu-loader');
 
   const host = (window.parent && window.parent !== window) ? window.parent : window;
-  const HostAC = host.AbortController || AbortController;
   let reloadInFlight = false;
 
   function firstFulfilled(promises) {
@@ -23,28 +22,50 @@
         Promise.resolve(p).then(resolve, (err) => {
           errors[idx] = err;
           remaining--;
-          if (remaining === 0) reject(errors[0] || new Error('All sources failed'));
+          if (remaining === 0) {
+            const msg = errors.map((e) => (e && e.message) || String(e)).slice(0, 2).join(' | ');
+            reject(new Error(msg || 'All sources failed'));
+          }
         });
       });
     });
   }
 
-  function fetchWithTimeout(url, timeoutMs = 7000) {
-    const ctrl = new HostAC();
-    const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, timeoutMs);
-    return host.fetch(url, { cache: 'no-store', signal: ctrl.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
-      })
-      .finally(() => clearTimeout(timer));
+  function fetchWithTimeout(url, timeoutMs = 8000) {
+    const fetchFn = (typeof host.fetch === 'function' ? host.fetch.bind(host) : fetch.bind(window));
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error('Timeout(' + timeoutMs + 'ms)'));
+      }, timeoutMs);
+
+      fetchFn(url, { cache: 'no-store' })
+        .then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then((text) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(text);
+        })
+        .catch((err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
   }
 
   async function resolveLatestSha() {
     try {
       const text = await fetchWithTimeout(
         'https://api.github.com/repos/' + REPO + '/commits/' + BRANCH,
-        4500
+        4000
       );
       const data = JSON.parse(text);
       return data && data.sha ? String(data.sha) : null;
@@ -56,29 +77,30 @@
   async function fetchFileStaleProof(filePath, sha) {
     if (sha) {
       const urls = [
-        'https://cdn.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
         'https://fastly.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
+        'https://gcore.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
+        'https://testingcf.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
+        'https://cdn.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
         'https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + filePath,
       ];
-      return firstFulfilled(urls.map((u) => fetchWithTimeout(u, 8000)));
+      return firstFulfilled(urls.map((u) => fetchWithTimeout(u, 9000)));
     }
-    // No SHA: raw first, then purge jsDelivr, then jsDelivr fallback
+    // No SHA: try raw quickly first, then race all jsDelivr mirror nodes
     try {
       return await fetchWithTimeout(
         'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + filePath + '?t=' + Date.now(),
-        8000
+        4500
       );
     } catch {
-      try {
-        await fetchWithTimeout(
-          'https://purge.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath,
-          4000
-        );
-      } catch {}
-      return fetchWithTimeout(
+      // Fire-and-forget cache purge without blocking
+      fetchWithTimeout('https://purge.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath, 3000).catch(() => {});
+      const mirrors = [
+        'https://fastly.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath + '?t=' + Date.now(),
+        'https://gcore.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath + '?t=' + Date.now(),
+        'https://testingcf.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath + '?t=' + Date.now(),
         'https://cdn.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath + '?t=' + Date.now(),
-        8000
-      );
+      ];
+      return firstFulfilled(mirrors.map((u) => fetchWithTimeout(u, 9000)));
     }
   }
 
