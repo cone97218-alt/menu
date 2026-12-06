@@ -286,18 +286,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'scrollTop': {
-        const chat = doc.getElementById('chat');
-        if (chat) chat.scrollTo({ top: 0, behavior: 'smooth' });
-        break;
-      }
-
-      case 'scrollBottom': {
-        const chat = doc.getElementById('chat');
-        if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
-        break;
-      }
-
       // === Built-in 3rd-party Extension Presets ===
       case 'extApi': {
         if (host.ApiConfigManager && typeof host.ApiConfigManager.show === 'function') {

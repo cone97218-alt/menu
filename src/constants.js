@@ -223,26 +223,6 @@ const BUILTIN_ITEMS = [
     defaultEnabled: false,
     defaultGrid: false,
   },
-  {
-    id: 'scrollTop',
-    label: '回到顶部',
-    shortLabel: '回顶',
-    icon: 'fa-solid fa-angles-up',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'scrollBottom',
-    label: '回到底部',
-    shortLabel: '回底',
-    icon: 'fa-solid fa-angles-down',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
 
   // Built-in 3rd-party extension presets (carried over from read/menu.js)
   {

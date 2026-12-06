@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 30e92b9034 | 2026-12-06T21:10:07.242Z */
+/* ST Quick Menu Bundle | Build: ec67e07b10 | 2026-12-06T21:12:47.632Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "30e92b9034";
-  const BUILD_TIME = "2026-12-06T21:10:07.242Z";
+  const BUILD_HASH = "ec67e07b10";
+  const BUILD_TIME = "2026-12-06T21:12:47.632Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -224,26 +224,6 @@ const BUILTIN_ITEMS = [
     label: '角色世界书/CFG',
     shortLabel: 'CFG',
     icon: 'fa-solid fa-sliders',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'scrollTop',
-    label: '回到顶部',
-    shortLabel: '回顶',
-    icon: 'fa-solid fa-angles-up',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'scrollBottom',
-    label: '回到底部',
-    shortLabel: '回底',
-    icon: 'fa-solid fa-angles-down',
     scope: 'global',
     category: 'native-chat',
     defaultEnabled: false,
@@ -3925,18 +3905,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         const btn = doc.getElementById('option_toggle_CFG');
         if (btn) triggerClick(btn);
         else notify('warning', '未找到 CFG 缩放入口');
-        break;
-      }
-
-      case 'scrollTop': {
-        const chat = doc.getElementById('chat');
-        if (chat) chat.scrollTo({ top: 0, behavior: 'smooth' });
-        break;
-      }
-
-      case 'scrollBottom': {
-        const chat = doc.getElementById('chat');
-        if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
         break;
       }
 
