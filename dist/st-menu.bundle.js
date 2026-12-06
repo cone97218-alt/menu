@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 72af5306c8 | 2026-12-06T20:45:03.699Z */
+/* ST Quick Menu Bundle | Build: 9d02a1243b | 2026-12-06T20:57:55.284Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "72af5306c8";
-  const BUILD_TIME = "2026-12-06T20:45:03.699Z";
+  const BUILD_HASH = "9d02a1243b";
+  const BUILD_TIME = "2026-12-06T20:57:55.284Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -939,6 +939,103 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   width: auto;
 }
 
+/* === Layout: iOS Grouped Translucent Menu === */
+#stqm-context-menu.stqm-layout-ios-sheet {
+  padding: 6px;
+  border-radius: 16px;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item {
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  padding: 7px 4px;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item:hover,
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item:active {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 10%, transparent);
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-ios-list {
+  gap: 0;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet:not(.is-icon-only) .stqm-ios-list .stqm-list-item {
+  border-radius: 0;
+  padding: 9px 11px;
+  position: relative;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet:not(.is-icon-only) .stqm-ios-list .stqm-list-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.12)) 45%, transparent);
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-sep-strong {
+  height: 4px;
+  margin: 4px -6px;
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 6%, transparent);
+}
+
+/* === Layout: Minimal Horizontal Capsule Bar (WeRead / Safari style) === */
+#stqm-context-menu.stqm-layout-capsule-bar {
+  min-width: auto;
+  max-width: calc(100vw - 20px);
+  padding: 4px 5px;
+  border-radius: 999px;
+}
+
+#stqm-context-menu .stqm-capsule-scroll {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+#stqm-context-menu .stqm-capsule-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+#stqm-context-menu .stqm-capsule-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.86em;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 120ms ease, transform 100ms ease;
+}
+
+#stqm-context-menu .stqm-capsule-btn:hover,
+#stqm-context-menu .stqm-capsule-btn:active {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 13%, transparent);
+}
+
+#stqm-context-menu .stqm-capsule-btn:active {
+  transform: scale(0.95);
+}
+
+#stqm-context-menu .stqm-capsule-btn.is-danger {
+  color: #f05a5a;
+}
+
 /* === Shared Modal Overlay & Panels === */
 .stqm-modal-overlay {
   position: fixed !important;
@@ -1581,20 +1678,30 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   opacity: 0.62;
 }
 
-/* Custom modern toggle switch */
+/* Custom modern toggle switch (suppress ST global checkbox ::before checkmark) */
 #stqm-settings-root .stqm-toggle-input {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 36px;
-  height: 20px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 20%, transparent);
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 36px !important;
+  height: 20px !important;
+  min-width: 36px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 20%, transparent) !important;
+  background-image: none !important;
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-  margin: 0;
-  border: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
   transition: background 160ms ease;
+}
+
+#stqm-settings-root .stqm-toggle-input::before,
+#stqm-settings-root .stqm-toggle-input:checked::before {
+  content: none !important;
+  display: none !important;
 }
 
 #stqm-settings-root .stqm-toggle-input::after {
@@ -1611,7 +1718,7 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 }
 
 #stqm-settings-root .stqm-toggle-input:checked {
-  background: var(--SmartThemeQuoteColor, #4a9eff);
+  background: var(--SmartThemeQuoteColor, #4a9eff) !important;
 }
 
 #stqm-settings-root .stqm-toggle-input:checked::after {
@@ -1619,8 +1726,9 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 }
 
 #stqm-settings-root .stqm-toggle-sm {
-  width: 30px;
-  height: 17px;
+  width: 30px !important;
+  height: 17px !important;
+  min-width: 30px !important;
 }
 
 #stqm-settings-root .stqm-toggle-sm::after {
@@ -1630,6 +1738,33 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-settings-root .stqm-toggle-sm:checked::after {
   transform: translateX(13px);
+}
+
+#stqm-settings-root .stqm-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+#stqm-settings-root .stqm-num-input {
+  width: 72px;
+  padding: 5px 8px;
+  text-align: center;
+  font-size: 13px;
+}
+
+#stqm-settings-root .stqm-num-unit {
+  font-size: 12px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+#stqm-settings-root .stqm-item-quick-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0 2px;
 }
 
 #stqm-settings-root .stqm-select-compact {
@@ -3948,7 +4083,7 @@ function buildContextMenuEntries(ctxInfo) {
   const stCtx = getSTContext();
   const curMsg = hasMessage && stCtx?.chat ? stCtx.chat[mesId] : null;
   const isCurrentHidden = curMsg ? Boolean(curMsg.is_system || curMsg.extra?.is_system) : false;
-  const isHybrid = state.menuStyle === 'hybrid' || state.menuStyle === 'hybrid-2col';
+  const isHybrid = state.menuStyle === 'hybrid' || state.menuStyle === 'hybrid-2col' || state.menuStyle === 'ios-sheet';
 
   const dockEntries = [];
   const listEntries = [];
@@ -4062,9 +4197,10 @@ function showContextMenu(clientX, clientY, target) {
 
   const { menu, backdrop } = ensureMenuElements();
   const isIconOnly = state.menuTextMode === 'icon-only';
+  const styleMode = state.menuStyle || 'ios-sheet';
   menu.innerHTML = '';
   menu.style.fontSize = `${state.menuFontSize || 14}px`;
-  menu.className = `stqm-menu stqm-layout-${state.menuStyle || 'hybrid'}${isIconOnly ? ' is-icon-only' : ''}`;
+  menu.className = `stqm-menu stqm-layout-${styleMode}${isIconOnly ? ' is-icon-only' : ''}`;
 
   const createDockBtn = (entry) => {
     const el = doc.createElement('button');
@@ -4101,27 +4237,88 @@ function showContextMenu(clientX, clientY, target) {
   let dockWrap = null;
   let listWrap = null;
 
-  if (dockEntries.length) {
-    dockWrap = doc.createElement('div');
-    dockWrap.className = 'stqm-dock';
-    const cols = Math.min(dockEntries.length, 4);
-    dockWrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-    dockEntries.forEach((e) => dockWrap.appendChild(createDockBtn(e)));
-  }
+  if (styleMode === 'capsule-bar') {
+    // Single horizontal scrollable pill bar (like WeRead / Safari selection bar)
+    const allEntries = [...dockEntries, ...listEntries];
+    const barWrap = doc.createElement('div');
+    barWrap.className = 'stqm-capsule-scroll';
+    allEntries.forEach((e) => {
+      const el = doc.createElement('button');
+      el.type = 'button';
+      el.className = `stqm-capsule-btn ${e.isDanger ? 'is-danger' : ''}`;
+      el.title = e.tooltip || e.label;
+      el.innerHTML = isIconOnly
+        ? `<i class="${escapeHtml(e.icon)}"></i>`
+        : `<i class="${escapeHtml(e.icon)}"></i><span>${escapeHtml(e.shortLabel || e.label)}</span>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        hideContextMenu();
+        e.onClick();
+      });
+      barWrap.appendChild(el);
+    });
+    menu.appendChild(barWrap);
+  } else if (styleMode === 'ios-sheet') {
+    // iOS-style grouped translucent menu: top quick dock + normal items + separated danger group
+    const normalDock = dockEntries.filter((e) => !e.isDanger);
+    const dangerEntries = [...dockEntries.filter((e) => e.isDanger), ...listEntries.filter((e) => e.isDanger)];
+    const normalList = listEntries.filter((e) => !e.isDanger);
 
-  if (listEntries.length) {
-    listWrap = doc.createElement('div');
-    listWrap.className = 'stqm-list';
-    listEntries.forEach((e) => listWrap.appendChild(createListBtn(e)));
-  }
+    if (normalDock.length) {
+      dockWrap = doc.createElement('div');
+      dockWrap.className = 'stqm-dock';
+      const cols = Math.min(normalDock.length, 4);
+      dockWrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      normalDock.forEach((e) => dockWrap.appendChild(createDockBtn(e)));
+      menu.appendChild(dockWrap);
+    }
 
-  if (dockWrap) menu.appendChild(dockWrap);
-  if (dockWrap && listWrap) {
-    const sep = doc.createElement('div');
-    sep.className = 'stqm-sep';
-    menu.appendChild(sep);
+    if (normalList.length) {
+      if (dockWrap) {
+        const sep = doc.createElement('div');
+        sep.className = 'stqm-sep';
+        menu.appendChild(sep);
+      }
+      listWrap = doc.createElement('div');
+      listWrap.className = 'stqm-list stqm-ios-list';
+      normalList.forEach((e) => listWrap.appendChild(createListBtn(e)));
+      menu.appendChild(listWrap);
+    }
+
+    if (dangerEntries.length) {
+      if (dockWrap || listWrap) {
+        const sep2 = doc.createElement('div');
+        sep2.className = 'stqm-sep stqm-sep-strong';
+        menu.appendChild(sep2);
+      }
+      const dangerWrap = doc.createElement('div');
+      dangerWrap.className = 'stqm-list stqm-ios-danger-group';
+      dangerEntries.forEach((e) => dangerWrap.appendChild(createListBtn(e)));
+      menu.appendChild(dangerWrap);
+    }
+  } else {
+    if (dockEntries.length) {
+      dockWrap = doc.createElement('div');
+      dockWrap.className = 'stqm-dock';
+      const cols = Math.min(dockEntries.length, 4);
+      dockWrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      dockEntries.forEach((e) => dockWrap.appendChild(createDockBtn(e)));
+    }
+
+    if (listEntries.length) {
+      listWrap = doc.createElement('div');
+      listWrap.className = 'stqm-list';
+      listEntries.forEach((e) => listWrap.appendChild(createListBtn(e)));
+    }
+
+    if (dockWrap) menu.appendChild(dockWrap);
+    if (dockWrap && listWrap) {
+      const sep = doc.createElement('div');
+      sep.className = 'stqm-sep';
+      menu.appendChild(sep);
+    }
+    if (listWrap) menu.appendChild(listWrap);
   }
-  if (listWrap) menu.appendChild(listWrap);
 
   // Measure offscreen
   menu.style.visibility = 'hidden';
@@ -4337,10 +4534,7 @@ function mountSettingsDrawer() {
   root.innerHTML = `
     <div class="inline-drawer">
       <div class="inline-drawer-toggle inline-drawer-header">
-        <b class="stqm-drawer-title">
-          <i class="fa-solid fa-bars-staggered"></i>
-          <span>消息操作菜单</span>
-        </b>
+        <b class="stqm-drawer-title">消息操作菜单</b>
         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
       </div>
       <div class="inline-drawer-content stqm-drawer-body">
@@ -4388,12 +4582,15 @@ function mountSettingsDrawer() {
           <input type="checkbox" class="stqm-toggle-input" data-bind="allowBlankArea" ${s.allowBlankArea ? 'checked' : ''} />
         </label>
 
-        <div class="stqm-slider-block">
-          <div class="stqm-slider-head">
+        <div class="stqm-field-row">
+          <div class="stqm-row-meta">
             <span class="stqm-row-label">手机端长按触发时长</span>
-            <span class="stqm-pill-val stqm-val-delay">${s.longpressDelay} ms</span>
+            <span class="stqm-row-desc">建议 250 ~ 800 毫秒</span>
           </div>
-          <input type="range" class="stqm-range" data-range="longpressDelay" min="200" max="1500" step="50" value="${s.longpressDelay}" />
+          <div class="stqm-num-wrap">
+            <input type="number" inputmode="numeric" class="stqm-input stqm-num-input" data-num="longpressDelay" min="150" max="3000" step="50" value="${s.longpressDelay}" />
+            <span class="stqm-num-unit">ms</span>
+          </div>
         </div>
       </div>
 
@@ -4402,10 +4599,11 @@ function mountSettingsDrawer() {
         <div class="stqm-field-row">
           <span class="stqm-row-label">菜单布局样式</span>
           <select class="stqm-select stqm-select-compact" data-select="menuStyle">
+            <option value="ios-sheet" ${s.menuStyle === 'ios-sheet' ? 'selected' : ''}>iOS 分组浮层</option>
+            <option value="capsule-bar" ${s.menuStyle === 'capsule-bar' ? 'selected' : ''}>极简横向胶囊条</option>
             <option value="hybrid" ${s.menuStyle === 'hybrid' ? 'selected' : ''}>高频宫格 + 单列</option>
             <option value="hybrid-2col" ${s.menuStyle === 'hybrid-2col' ? 'selected' : ''}>高频宫格 + 双列</option>
             <option value="list" ${s.menuStyle === 'list' ? 'selected' : ''}>紧凑单列</option>
-            <option value="double-column" ${s.menuStyle === 'double-column' ? 'selected' : ''}>纯双列网格</option>
           </select>
         </div>
 
@@ -4429,12 +4627,12 @@ function mountSettingsDrawer() {
           </select>
         </div>
 
-        <div class="stqm-slider-block">
-          <div class="stqm-slider-head">
-            <span class="stqm-row-label">菜单字体大小</span>
-            <span class="stqm-pill-val stqm-val-font">${s.menuFontSize} px</span>
+        <div class="stqm-field-row">
+          <span class="stqm-row-label">菜单字体大小</span>
+          <div class="stqm-num-wrap">
+            <input type="number" inputmode="numeric" class="stqm-input stqm-num-input" data-num="menuFontSize" min="10" max="24" step="1" value="${s.menuFontSize}" />
+            <span class="stqm-num-unit">px</span>
           </div>
-          <input type="range" class="stqm-range" data-range="menuFontSize" min="11" max="20" step="1" value="${s.menuFontSize}" />
         </div>
 
         <label class="stqm-switch-row">
@@ -4486,22 +4684,19 @@ function mountSettingsDrawer() {
       });
     });
 
-    const delaySlider = contentEl.querySelector('input[data-range="longpressDelay"]');
-    const delayVal = contentEl.querySelector('.stqm-val-delay');
-    delaySlider.addEventListener('input', () => {
-      delayVal.textContent = `${delaySlider.value} ms`;
-    });
-    delaySlider.addEventListener('change', () => {
-      store.update({ longpressDelay: Number(delaySlider.value) });
-    });
-
-    const fontSlider = contentEl.querySelector('input[data-range="menuFontSize"]');
-    const fontVal = contentEl.querySelector('.stqm-val-font');
-    fontSlider.addEventListener('input', () => {
-      fontVal.textContent = `${fontSlider.value} px`;
-    });
-    fontSlider.addEventListener('change', () => {
-      store.update({ menuFontSize: Number(fontSlider.value) });
+    contentEl.querySelectorAll('input[data-num]').forEach((inp) => {
+      const commit = () => {
+        const key = inp.dataset.num;
+        const min = Number(inp.min) || 0;
+        const max = Number(inp.max) || 9999;
+        let val = Number(inp.value);
+        if (Number.isNaN(val)) return;
+        val = Math.max(min, Math.min(max, Math.round(val)));
+        inp.value = String(val);
+        store.update({ [key]: val });
+      };
+      inp.addEventListener('change', commit);
+      inp.addEventListener('blur', commit);
     });
 
     contentEl.querySelectorAll('select[data-select]').forEach((sel) => {
@@ -4561,6 +4756,10 @@ function mountSettingsDrawer() {
                 `<button type="button" class="stqm-filter-pill ${itemFilterCat === p.id ? 'is-active' : ''}" data-cat="${p.id}">${p.label}</button>`
             )
             .join('')}
+        </div>
+        <div class="stqm-item-quick-bar">
+          <button type="button" class="stqm-link-btn stqm-items-core">仅留核心(4项)</button>
+          <button type="button" class="stqm-link-btn stqm-items-clear">全部关闭</button>
         </div>
         <div class="stqm-item-list"></div>
       </div>
@@ -4644,6 +4843,23 @@ function mountSettingsDrawer() {
       itemFilterCat = pill.dataset.cat;
       contentEl.querySelectorAll('.stqm-filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
       populateItemRows();
+    });
+
+    contentEl.querySelector('.stqm-items-clear').addEventListener('click', () => {
+      const nextEnabled = {};
+      for (const item of BUILTIN_ITEMS) nextEnabled[item.id] = false;
+      store.update({ enabledItems: nextEnabled });
+      populateItemRows();
+      notify('info', '已关闭全部内置菜单项');
+    });
+
+    contentEl.querySelector('.stqm-items-core').addEventListener('click', () => {
+      const coreSet = new Set(['editSegmented', 'editFull', 'toggleHide', 'deleteMessage']);
+      const nextEnabled = {};
+      for (const item of BUILTIN_ITEMS) nextEnabled[item.id] = coreSet.has(item.id);
+      store.update({ enabledItems: nextEnabled });
+      populateItemRows();
+      notify('info', '已切换为仅保留 4 项核心消息操作');
     });
 
     listEl.addEventListener('click', (e) => {
@@ -4780,8 +4996,8 @@ function mountSettingsDrawer() {
     contentEl.innerHTML = `
       <div class="stqm-hint-bar">
         <span>原生菜单显隐与长按菜单<b>互不干扰</b>；隐藏后依然可在长按菜单中触发。</span>
-        <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-nat-rescan">
-          <i class="fa-solid fa-arrows-rotate"></i> 重扫
+        <button type="button" class="stqm-icon-btn stqm-nat-rescan" title="重新扫描汉堡与魔法棒菜单">
+          <i class="fa-solid fa-arrows-rotate"></i>
         </button>
       </div>
       ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}

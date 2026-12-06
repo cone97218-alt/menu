@@ -232,6 +232,103 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   width: auto;
 }
 
+/* === Layout: iOS Grouped Translucent Menu === */
+#stqm-context-menu.stqm-layout-ios-sheet {
+  padding: 6px;
+  border-radius: 16px;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item {
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  padding: 7px 4px;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item:hover,
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item:active {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 10%, transparent);
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-ios-list {
+  gap: 0;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet:not(.is-icon-only) .stqm-ios-list .stqm-list-item {
+  border-radius: 0;
+  padding: 9px 11px;
+  position: relative;
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet:not(.is-icon-only) .stqm-ios-list .stqm-list-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.12)) 45%, transparent);
+}
+
+#stqm-context-menu.stqm-layout-ios-sheet .stqm-sep-strong {
+  height: 4px;
+  margin: 4px -6px;
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 6%, transparent);
+}
+
+/* === Layout: Minimal Horizontal Capsule Bar (WeRead / Safari style) === */
+#stqm-context-menu.stqm-layout-capsule-bar {
+  min-width: auto;
+  max-width: calc(100vw - 20px);
+  padding: 4px 5px;
+  border-radius: 999px;
+}
+
+#stqm-context-menu .stqm-capsule-scroll {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+#stqm-context-menu .stqm-capsule-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+#stqm-context-menu .stqm-capsule-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.86em;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 120ms ease, transform 100ms ease;
+}
+
+#stqm-context-menu .stqm-capsule-btn:hover,
+#stqm-context-menu .stqm-capsule-btn:active {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 13%, transparent);
+}
+
+#stqm-context-menu .stqm-capsule-btn:active {
+  transform: scale(0.95);
+}
+
+#stqm-context-menu .stqm-capsule-btn.is-danger {
+  color: #f05a5a;
+}
+
 /* === Shared Modal Overlay & Panels === */
 .stqm-modal-overlay {
   position: fixed !important;
@@ -874,20 +971,30 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   opacity: 0.62;
 }
 
-/* Custom modern toggle switch */
+/* Custom modern toggle switch (suppress ST global checkbox ::before checkmark) */
 #stqm-settings-root .stqm-toggle-input {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 36px;
-  height: 20px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 20%, transparent);
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 36px !important;
+  height: 20px !important;
+  min-width: 36px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 20%, transparent) !important;
+  background-image: none !important;
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-  margin: 0;
-  border: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
   transition: background 160ms ease;
+}
+
+#stqm-settings-root .stqm-toggle-input::before,
+#stqm-settings-root .stqm-toggle-input:checked::before {
+  content: none !important;
+  display: none !important;
 }
 
 #stqm-settings-root .stqm-toggle-input::after {
@@ -904,7 +1011,7 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 }
 
 #stqm-settings-root .stqm-toggle-input:checked {
-  background: var(--SmartThemeQuoteColor, #4a9eff);
+  background: var(--SmartThemeQuoteColor, #4a9eff) !important;
 }
 
 #stqm-settings-root .stqm-toggle-input:checked::after {
@@ -912,8 +1019,9 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 }
 
 #stqm-settings-root .stqm-toggle-sm {
-  width: 30px;
-  height: 17px;
+  width: 30px !important;
+  height: 17px !important;
+  min-width: 30px !important;
 }
 
 #stqm-settings-root .stqm-toggle-sm::after {
@@ -923,6 +1031,33 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-settings-root .stqm-toggle-sm:checked::after {
   transform: translateX(13px);
+}
+
+#stqm-settings-root .stqm-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+#stqm-settings-root .stqm-num-input {
+  width: 72px;
+  padding: 5px 8px;
+  text-align: center;
+  font-size: 13px;
+}
+
+#stqm-settings-root .stqm-num-unit {
+  font-size: 12px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+#stqm-settings-root .stqm-item-quick-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0 2px;
 }
 
 #stqm-settings-root .stqm-select-compact {

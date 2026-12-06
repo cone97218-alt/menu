@@ -27,10 +27,7 @@ function mountSettingsDrawer() {
   root.innerHTML = `
     <div class="inline-drawer">
       <div class="inline-drawer-toggle inline-drawer-header">
-        <b class="stqm-drawer-title">
-          <i class="fa-solid fa-bars-staggered"></i>
-          <span>消息操作菜单</span>
-        </b>
+        <b class="stqm-drawer-title">消息操作菜单</b>
         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
       </div>
       <div class="inline-drawer-content stqm-drawer-body">
@@ -78,12 +75,15 @@ function mountSettingsDrawer() {
           <input type="checkbox" class="stqm-toggle-input" data-bind="allowBlankArea" ${s.allowBlankArea ? 'checked' : ''} />
         </label>
 
-        <div class="stqm-slider-block">
-          <div class="stqm-slider-head">
+        <div class="stqm-field-row">
+          <div class="stqm-row-meta">
             <span class="stqm-row-label">手机端长按触发时长</span>
-            <span class="stqm-pill-val stqm-val-delay">${s.longpressDelay} ms</span>
+            <span class="stqm-row-desc">建议 250 ~ 800 毫秒</span>
           </div>
-          <input type="range" class="stqm-range" data-range="longpressDelay" min="200" max="1500" step="50" value="${s.longpressDelay}" />
+          <div class="stqm-num-wrap">
+            <input type="number" inputmode="numeric" class="stqm-input stqm-num-input" data-num="longpressDelay" min="150" max="3000" step="50" value="${s.longpressDelay}" />
+            <span class="stqm-num-unit">ms</span>
+          </div>
         </div>
       </div>
 
@@ -92,10 +92,11 @@ function mountSettingsDrawer() {
         <div class="stqm-field-row">
           <span class="stqm-row-label">菜单布局样式</span>
           <select class="stqm-select stqm-select-compact" data-select="menuStyle">
+            <option value="ios-sheet" ${s.menuStyle === 'ios-sheet' ? 'selected' : ''}>iOS 分组浮层</option>
+            <option value="capsule-bar" ${s.menuStyle === 'capsule-bar' ? 'selected' : ''}>极简横向胶囊条</option>
             <option value="hybrid" ${s.menuStyle === 'hybrid' ? 'selected' : ''}>高频宫格 + 单列</option>
             <option value="hybrid-2col" ${s.menuStyle === 'hybrid-2col' ? 'selected' : ''}>高频宫格 + 双列</option>
             <option value="list" ${s.menuStyle === 'list' ? 'selected' : ''}>紧凑单列</option>
-            <option value="double-column" ${s.menuStyle === 'double-column' ? 'selected' : ''}>纯双列网格</option>
           </select>
         </div>
 
@@ -119,12 +120,12 @@ function mountSettingsDrawer() {
           </select>
         </div>
 
-        <div class="stqm-slider-block">
-          <div class="stqm-slider-head">
-            <span class="stqm-row-label">菜单字体大小</span>
-            <span class="stqm-pill-val stqm-val-font">${s.menuFontSize} px</span>
+        <div class="stqm-field-row">
+          <span class="stqm-row-label">菜单字体大小</span>
+          <div class="stqm-num-wrap">
+            <input type="number" inputmode="numeric" class="stqm-input stqm-num-input" data-num="menuFontSize" min="10" max="24" step="1" value="${s.menuFontSize}" />
+            <span class="stqm-num-unit">px</span>
           </div>
-          <input type="range" class="stqm-range" data-range="menuFontSize" min="11" max="20" step="1" value="${s.menuFontSize}" />
         </div>
 
         <label class="stqm-switch-row">
@@ -176,22 +177,19 @@ function mountSettingsDrawer() {
       });
     });
 
-    const delaySlider = contentEl.querySelector('input[data-range="longpressDelay"]');
-    const delayVal = contentEl.querySelector('.stqm-val-delay');
-    delaySlider.addEventListener('input', () => {
-      delayVal.textContent = `${delaySlider.value} ms`;
-    });
-    delaySlider.addEventListener('change', () => {
-      store.update({ longpressDelay: Number(delaySlider.value) });
-    });
-
-    const fontSlider = contentEl.querySelector('input[data-range="menuFontSize"]');
-    const fontVal = contentEl.querySelector('.stqm-val-font');
-    fontSlider.addEventListener('input', () => {
-      fontVal.textContent = `${fontSlider.value} px`;
-    });
-    fontSlider.addEventListener('change', () => {
-      store.update({ menuFontSize: Number(fontSlider.value) });
+    contentEl.querySelectorAll('input[data-num]').forEach((inp) => {
+      const commit = () => {
+        const key = inp.dataset.num;
+        const min = Number(inp.min) || 0;
+        const max = Number(inp.max) || 9999;
+        let val = Number(inp.value);
+        if (Number.isNaN(val)) return;
+        val = Math.max(min, Math.min(max, Math.round(val)));
+        inp.value = String(val);
+        store.update({ [key]: val });
+      };
+      inp.addEventListener('change', commit);
+      inp.addEventListener('blur', commit);
     });
 
     contentEl.querySelectorAll('select[data-select]').forEach((sel) => {
@@ -251,6 +249,10 @@ function mountSettingsDrawer() {
                 `<button type="button" class="stqm-filter-pill ${itemFilterCat === p.id ? 'is-active' : ''}" data-cat="${p.id}">${p.label}</button>`
             )
             .join('')}
+        </div>
+        <div class="stqm-item-quick-bar">
+          <button type="button" class="stqm-link-btn stqm-items-core">仅留核心(4项)</button>
+          <button type="button" class="stqm-link-btn stqm-items-clear">全部关闭</button>
         </div>
         <div class="stqm-item-list"></div>
       </div>
@@ -334,6 +336,23 @@ function mountSettingsDrawer() {
       itemFilterCat = pill.dataset.cat;
       contentEl.querySelectorAll('.stqm-filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
       populateItemRows();
+    });
+
+    contentEl.querySelector('.stqm-items-clear').addEventListener('click', () => {
+      const nextEnabled = {};
+      for (const item of BUILTIN_ITEMS) nextEnabled[item.id] = false;
+      store.update({ enabledItems: nextEnabled });
+      populateItemRows();
+      notify('info', '已关闭全部内置菜单项');
+    });
+
+    contentEl.querySelector('.stqm-items-core').addEventListener('click', () => {
+      const coreSet = new Set(['editSegmented', 'editFull', 'toggleHide', 'deleteMessage']);
+      const nextEnabled = {};
+      for (const item of BUILTIN_ITEMS) nextEnabled[item.id] = coreSet.has(item.id);
+      store.update({ enabledItems: nextEnabled });
+      populateItemRows();
+      notify('info', '已切换为仅保留 4 项核心消息操作');
     });
 
     listEl.addEventListener('click', (e) => {
@@ -470,8 +489,8 @@ function mountSettingsDrawer() {
     contentEl.innerHTML = `
       <div class="stqm-hint-bar">
         <span>原生菜单显隐与长按菜单<b>互不干扰</b>；隐藏后依然可在长按菜单中触发。</span>
-        <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-nat-rescan">
-          <i class="fa-solid fa-arrows-rotate"></i> 重扫
+        <button type="button" class="stqm-icon-btn stqm-nat-rescan" title="重新扫描汉堡与魔法棒菜单">
+          <i class="fa-solid fa-arrows-rotate"></i>
         </button>
       </div>
       ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}

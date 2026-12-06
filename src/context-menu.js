@@ -92,7 +92,7 @@ function buildContextMenuEntries(ctxInfo) {
   const stCtx = getSTContext();
   const curMsg = hasMessage && stCtx?.chat ? stCtx.chat[mesId] : null;
   const isCurrentHidden = curMsg ? Boolean(curMsg.is_system || curMsg.extra?.is_system) : false;
-  const isHybrid = state.menuStyle === 'hybrid' || state.menuStyle === 'hybrid-2col';
+  const isHybrid = state.menuStyle === 'hybrid' || state.menuStyle === 'hybrid-2col' || state.menuStyle === 'ios-sheet';
 
   const dockEntries = [];
   const listEntries = [];
@@ -206,9 +206,10 @@ function showContextMenu(clientX, clientY, target) {
 
   const { menu, backdrop } = ensureMenuElements();
   const isIconOnly = state.menuTextMode === 'icon-only';
+  const styleMode = state.menuStyle || 'ios-sheet';
   menu.innerHTML = '';
   menu.style.fontSize = `${state.menuFontSize || 14}px`;
-  menu.className = `stqm-menu stqm-layout-${state.menuStyle || 'hybrid'}${isIconOnly ? ' is-icon-only' : ''}`;
+  menu.className = `stqm-menu stqm-layout-${styleMode}${isIconOnly ? ' is-icon-only' : ''}`;
 
   const createDockBtn = (entry) => {
     const el = doc.createElement('button');
@@ -245,27 +246,88 @@ function showContextMenu(clientX, clientY, target) {
   let dockWrap = null;
   let listWrap = null;
 
-  if (dockEntries.length) {
-    dockWrap = doc.createElement('div');
-    dockWrap.className = 'stqm-dock';
-    const cols = Math.min(dockEntries.length, 4);
-    dockWrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-    dockEntries.forEach((e) => dockWrap.appendChild(createDockBtn(e)));
-  }
+  if (styleMode === 'capsule-bar') {
+    // Single horizontal scrollable pill bar (like WeRead / Safari selection bar)
+    const allEntries = [...dockEntries, ...listEntries];
+    const barWrap = doc.createElement('div');
+    barWrap.className = 'stqm-capsule-scroll';
+    allEntries.forEach((e) => {
+      const el = doc.createElement('button');
+      el.type = 'button';
+      el.className = `stqm-capsule-btn ${e.isDanger ? 'is-danger' : ''}`;
+      el.title = e.tooltip || e.label;
+      el.innerHTML = isIconOnly
+        ? `<i class="${escapeHtml(e.icon)}"></i>`
+        : `<i class="${escapeHtml(e.icon)}"></i><span>${escapeHtml(e.shortLabel || e.label)}</span>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        hideContextMenu();
+        e.onClick();
+      });
+      barWrap.appendChild(el);
+    });
+    menu.appendChild(barWrap);
+  } else if (styleMode === 'ios-sheet') {
+    // iOS-style grouped translucent menu: top quick dock + normal items + separated danger group
+    const normalDock = dockEntries.filter((e) => !e.isDanger);
+    const dangerEntries = [...dockEntries.filter((e) => e.isDanger), ...listEntries.filter((e) => e.isDanger)];
+    const normalList = listEntries.filter((e) => !e.isDanger);
 
-  if (listEntries.length) {
-    listWrap = doc.createElement('div');
-    listWrap.className = 'stqm-list';
-    listEntries.forEach((e) => listWrap.appendChild(createListBtn(e)));
-  }
+    if (normalDock.length) {
+      dockWrap = doc.createElement('div');
+      dockWrap.className = 'stqm-dock';
+      const cols = Math.min(normalDock.length, 4);
+      dockWrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      normalDock.forEach((e) => dockWrap.appendChild(createDockBtn(e)));
+      menu.appendChild(dockWrap);
+    }
 
-  if (dockWrap) menu.appendChild(dockWrap);
-  if (dockWrap && listWrap) {
-    const sep = doc.createElement('div');
-    sep.className = 'stqm-sep';
-    menu.appendChild(sep);
+    if (normalList.length) {
+      if (dockWrap) {
+        const sep = doc.createElement('div');
+        sep.className = 'stqm-sep';
+        menu.appendChild(sep);
+      }
+      listWrap = doc.createElement('div');
+      listWrap.className = 'stqm-list stqm-ios-list';
+      normalList.forEach((e) => listWrap.appendChild(createListBtn(e)));
+      menu.appendChild(listWrap);
+    }
+
+    if (dangerEntries.length) {
+      if (dockWrap || listWrap) {
+        const sep2 = doc.createElement('div');
+        sep2.className = 'stqm-sep stqm-sep-strong';
+        menu.appendChild(sep2);
+      }
+      const dangerWrap = doc.createElement('div');
+      dangerWrap.className = 'stqm-list stqm-ios-danger-group';
+      dangerEntries.forEach((e) => dangerWrap.appendChild(createListBtn(e)));
+      menu.appendChild(dangerWrap);
+    }
+  } else {
+    if (dockEntries.length) {
+      dockWrap = doc.createElement('div');
+      dockWrap.className = 'stqm-dock';
+      const cols = Math.min(dockEntries.length, 4);
+      dockWrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      dockEntries.forEach((e) => dockWrap.appendChild(createDockBtn(e)));
+    }
+
+    if (listEntries.length) {
+      listWrap = doc.createElement('div');
+      listWrap.className = 'stqm-list';
+      listEntries.forEach((e) => listWrap.appendChild(createListBtn(e)));
+    }
+
+    if (dockWrap) menu.appendChild(dockWrap);
+    if (dockWrap && listWrap) {
+      const sep = doc.createElement('div');
+      sep.className = 'stqm-sep';
+      menu.appendChild(sep);
+    }
+    if (listWrap) menu.appendChild(listWrap);
   }
-  if (listWrap) menu.appendChild(listWrap);
 
   // Measure offscreen
   menu.style.visibility = 'hidden';
