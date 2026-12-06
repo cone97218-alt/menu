@@ -1,0 +1,144 @@
+/* ST Quick Menu - Remote Hot-Reload Loader (Tavern Helper / JS-Slash-Runner) */
+(function () {
+  'use strict';
+  const REPO = 'cone97218-alt/menu';
+  const BRANCH = 'main';
+  const BUNDLE_PATH = 'dist/st-menu.bundle.js';
+  const VERSION_PATH = 'dist/version.json';
+  const CACHE_CODE_KEY = 'st_menu_loader_code_v1';
+  const CACHE_HASH_KEY = 'st_menu_loader_hash_v1';
+  const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
+  const LOADER_SYM = Symbol.for('st-quick-menu-loader');
+
+  const host = (window.parent && window.parent !== window) ? window.parent : window;
+  let reloadInFlight = false;
+
+  function fetchWithTimeout(url, timeoutMs = 6000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    return host.fetch(url, { cache: 'no-store', signal: ctrl.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
+        return res.text();
+      })
+      .finally(() => clearTimeout(timer));
+  }
+
+  async function resolveLatestSha() {
+    try {
+      const text = await fetchWithTimeout(
+        'https://api.github.com/repos/' + REPO + '/commits/' + BRANCH,
+        4500
+      );
+      const data = JSON.parse(text);
+      return data && data.sha ? String(data.sha) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchFileStaleProof(filePath, sha) {
+    if (sha) {
+      const urls = [
+        'https://cdn.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
+        'https://fastly.jsdelivr.net/gh/' + REPO + '@' + sha + '/' + filePath,
+        'https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + filePath,
+      ];
+      return Promise.any(urls.map((u) => fetchWithTimeout(u, 7000)));
+    }
+    // No SHA: raw first, then purge jsDelivr, then jsDelivr fallback
+    try {
+      return await fetchWithTimeout(
+        'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + filePath + '?t=' + Date.now(),
+        7000
+      );
+    } catch {
+      try {
+        await fetchWithTimeout(
+          'https://purge.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath,
+          4000
+        );
+      } catch {}
+      return fetchWithTimeout(
+        'https://cdn.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + filePath + '?t=' + Date.now(),
+        7000
+      );
+    }
+  }
+
+  function runBundle(code) {
+    if (typeof host[RUNTIME_SYM] === 'function') {
+      try { host[RUNTIME_SYM](); } catch (e) { console.warn('[ST-Menu] Old cleanup error:', e); }
+    }
+    const fn = new Function(code);
+    fn();
+  }
+
+  async function checkAndReload(options = {}) {
+    const { silent = true, force = false } = options;
+    if (reloadInFlight) return { status: 'busy' };
+    reloadInFlight = true;
+    try {
+      const cachedHash = host.localStorage.getItem(CACHE_HASH_KEY) || '';
+      const sha = await resolveLatestSha();
+      const versionRaw = await fetchFileStaleProof(VERSION_PATH, sha);
+      const meta = JSON.parse(versionRaw);
+      const remoteHash = meta && meta.buildHash ? String(meta.buildHash) : '';
+
+      if (!force && remoteHash && remoteHash === cachedHash) {
+        if (!silent && host.toastr) {
+          host.toastr.info('已是最新版本 (' + remoteHash + ')', '消息操作菜单');
+        }
+        return { status: 'up-to-date', hash: remoteHash };
+      }
+
+      const code = await fetchFileStaleProof(BUNDLE_PATH, sha);
+      if (!code || code.length < 500 || !code.includes('ST Quick Menu Bundle')) {
+        throw new Error('远端脚本校验失败');
+      }
+
+      host.localStorage.setItem(CACHE_CODE_KEY, code);
+      if (remoteHash) host.localStorage.setItem(CACHE_HASH_KEY, remoteHash);
+
+      runBundle(code);
+      if (host.toastr) {
+        const msg = cachedHash && remoteHash && cachedHash !== remoteHash
+          ? '已热更新至 ' + remoteHash
+          : '已加载最新版本 (' + (remoteHash || 'latest') + ')';
+        if (!silent || (cachedHash && cachedHash !== remoteHash)) {
+          host.toastr.success(msg, '消息操作菜单');
+        }
+      }
+      return { status: 'updated', hash: remoteHash, prevHash: cachedHash };
+    } catch (err) {
+      console.error('[ST-Menu] Update check failed:', err);
+      if (!silent && host.toastr) {
+        host.toastr.error('检查更新失败: ' + (err && err.message ? err.message : String(err)), '消息操作菜单');
+      }
+      return { status: 'error', error: err };
+    } finally {
+      reloadInFlight = false;
+    }
+  }
+
+  host[LOADER_SYM] = {
+    checkAndReload,
+    getCachedHash: () => host.localStorage.getItem(CACHE_HASH_KEY) || '',
+    repo: REPO,
+  };
+
+  // 0ms instant boot from localStorage cache, then background update check
+  const cachedCode = host.localStorage.getItem(CACHE_CODE_KEY);
+  if (cachedCode) {
+    try {
+      runBundle(cachedCode);
+    } catch (e) {
+      console.error('[ST-Menu] Cached boot failed, fetching fresh copy:', e);
+      checkAndReload({ silent: false, force: true });
+      return;
+    }
+    checkAndReload({ silent: true, force: false });
+  } else {
+    checkAndReload({ silent: true, force: true });
+  }
+})();

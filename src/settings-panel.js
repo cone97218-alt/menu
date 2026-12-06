@@ -1,0 +1,755 @@
+// Settings Panel: mounted ONLY inside SillyTavern's top-bar Extensions drawer (#extensions_settings2 / #extensions_settings)
+// Architecture:
+//   - Outer shell: ST native .inline-drawer mounted once
+//   - Top segmented tab bar: general | items | native | custom
+//   - In-place DOM updates on toggles/reordering so scroll position never jumps
+
+function mountSettingsDrawer() {
+  const existing = doc.getElementById('stqm-settings-root');
+  if (existing) existing.remove();
+
+  const container = doc.getElementById('extensions_settings2') || doc.getElementById('extensions_settings');
+  if (!container) {
+    const timer = setTimeout(() => {
+      if (!lifecycle.disposed) mountSettingsDrawer();
+    }, 800);
+    addCleanup(() => clearTimeout(timer));
+    return;
+  }
+
+  let activeTab = 'general';
+  let itemFilterCat = 'all'; // 'all' | 'enabled' | 'native-gen' | 'native-mes' | 'native-chat' | 'preset-ext'
+  let itemSearchQuery = '';
+
+  const root = doc.createElement('div');
+  root.id = 'stqm-settings-root';
+  root.className = 'stqm-settings-wrapper';
+  root.innerHTML = `
+    <div class="inline-drawer">
+      <div class="inline-drawer-toggle inline-drawer-header">
+        <b class="stqm-drawer-title">
+          <i class="fa-solid fa-bars-staggered"></i>
+          <span>消息操作菜单</span>
+        </b>
+        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+      </div>
+      <div class="inline-drawer-content stqm-drawer-body">
+        <div class="stqm-set-tabs" role="tablist">
+          <button type="button" class="stqm-set-tab is-active" data-tab="general">
+            <i class="fa-solid fa-sliders"></i><span>常规</span>
+          </button>
+          <button type="button" class="stqm-set-tab" data-tab="items">
+            <i class="fa-solid fa-grip"></i><span>菜单项</span>
+          </button>
+          <button type="button" class="stqm-set-tab" data-tab="native">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span>原生精简</span>
+          </button>
+          <button type="button" class="stqm-set-tab" data-tab="custom">
+            <i class="fa-solid fa-bolt"></i><span>自定义</span>
+          </button>
+        </div>
+        <div class="stqm-set-content"></div>
+      </div>
+    </div>
+  `;
+
+  const contentEl = root.querySelector('.stqm-set-content');
+  const tabButtons = root.querySelectorAll('.stqm-set-tab');
+
+  // === Tab 1: General & Appearance ===
+  function renderGeneralTab() {
+    const s = store.get();
+    contentEl.innerHTML = `
+      <div class="stqm-card">
+        <div class="stqm-card-title">基础与呼出</div>
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">启用消息操作菜单</span>
+            <span class="stqm-row-desc">PC 右键 / 手机单指长按呼出</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="enabled" ${s.enabled ? 'checked' : ''} />
+        </label>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">允许在空白处呼出</span>
+            <span class="stqm-row-desc">在聊天空白区长按时仅显示全局操作</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="allowBlankArea" ${s.allowBlankArea ? 'checked' : ''} />
+        </label>
+
+        <div class="stqm-slider-block">
+          <div class="stqm-slider-head">
+            <span class="stqm-row-label">手机端长按触发时长</span>
+            <span class="stqm-pill-val stqm-val-delay">${s.longpressDelay} ms</span>
+          </div>
+          <input type="range" class="stqm-range" data-range="longpressDelay" min="200" max="1500" step="50" value="${s.longpressDelay}" />
+        </div>
+      </div>
+
+      <div class="stqm-card">
+        <div class="stqm-card-title">外观与交互</div>
+        <div class="stqm-field-row">
+          <span class="stqm-row-label">菜单布局样式</span>
+          <select class="stqm-select stqm-select-compact" data-select="menuStyle">
+            <option value="hybrid" ${s.menuStyle === 'hybrid' ? 'selected' : ''}>高频宫格 + 单列</option>
+            <option value="hybrid-2col" ${s.menuStyle === 'hybrid-2col' ? 'selected' : ''}>高频宫格 + 双列</option>
+            <option value="list" ${s.menuStyle === 'list' ? 'selected' : ''}>紧凑单列</option>
+            <option value="double-column" ${s.menuStyle === 'double-column' ? 'selected' : ''}>纯双列网格</option>
+          </select>
+        </div>
+
+        <div class="stqm-field-row">
+          <span class="stqm-row-label">菜单文字显示</span>
+          <select class="stqm-select stqm-select-compact" data-select="menuTextMode">
+            <option value="compact" ${s.menuTextMode === 'compact' ? 'selected' : ''}>精简短字 (2~3字)</option>
+            <option value="full" ${s.menuTextMode === 'full' ? 'selected' : ''}>完整名称</option>
+            <option value="icon-only" ${s.menuTextMode === 'icon-only' ? 'selected' : ''}>纯图标 (不显示文字)</option>
+          </select>
+        </div>
+
+        <div class="stqm-field-row">
+          <span class="stqm-row-label">菜单弹出方向</span>
+          <select class="stqm-select stqm-select-compact" data-select="menuDirection">
+            <option value="auto" ${s.menuDirection === 'auto' ? 'selected' : ''}>智能自动 (推荐)</option>
+            <option value="bottom-right" ${s.menuDirection === 'bottom-right' ? 'selected' : ''}>手指右下方</option>
+            <option value="bottom-left" ${s.menuDirection === 'bottom-left' ? 'selected' : ''}>手指左下方</option>
+            <option value="top-right" ${s.menuDirection === 'top-right' ? 'selected' : ''}>手指右上方</option>
+            <option value="top-left" ${s.menuDirection === 'top-left' ? 'selected' : ''}>手指左上方</option>
+          </select>
+        </div>
+
+        <div class="stqm-slider-block">
+          <div class="stqm-slider-head">
+            <span class="stqm-row-label">菜单字体大小</span>
+            <span class="stqm-pill-val stqm-val-font">${s.menuFontSize} px</span>
+          </div>
+          <input type="range" class="stqm-range" data-range="menuFontSize" min="11" max="20" step="1" value="${s.menuFontSize}" />
+        </div>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">智能翻转高频宫格</span>
+            <span class="stqm-row-desc">屏幕下方长按向上展开时，高频区自动贴近手指</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="smartFlipDock" ${s.smartFlipDock ? 'checked' : ''} />
+        </label>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">接管原生编辑铅笔</span>
+            <span class="stqm-row-desc">点击消息右上角铅笔时打开分段/全文增强编辑器</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="interceptNativeEdit" ${s.interceptNativeEdit ? 'checked' : ''} />
+        </label>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">全屏时隐藏底部输入框</span>
+            <span class="stqm-row-desc">开启全屏模式后获得更大阅读视野</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="fullscreenHideSendForm" ${s.fullscreenHideSendForm ? 'checked' : ''} />
+        </label>
+      </div>
+
+      <div class="stqm-set-footer">
+        <span class="stqm-version-pill"><i class="fa-solid fa-code-commit"></i> ${escapeHtml(BUILD_HASH)}</span>
+        <div class="stqm-set-footer-btns">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-btn-update">
+            <i class="fa-solid fa-rotate"></i> 检查热更新
+          </button>
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-danger stqm-btn-reset">
+            <i class="fa-solid fa-arrow-rotate-left"></i> 重置
+          </button>
+        </div>
+      </div>
+    `;
+
+    contentEl.querySelectorAll('input[data-bind]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const key = cb.dataset.bind;
+        store.update({ [key]: cb.checked });
+        if (key === 'fullscreenHideSendForm') {
+          const cur = store.get();
+          applyFullscreenMode(cur.fullscreenEnabled, cur.fullscreenHideSendForm);
+        }
+      });
+    });
+
+    const delaySlider = contentEl.querySelector('input[data-range="longpressDelay"]');
+    const delayVal = contentEl.querySelector('.stqm-val-delay');
+    delaySlider.addEventListener('input', () => {
+      delayVal.textContent = `${delaySlider.value} ms`;
+    });
+    delaySlider.addEventListener('change', () => {
+      store.update({ longpressDelay: Number(delaySlider.value) });
+    });
+
+    const fontSlider = contentEl.querySelector('input[data-range="menuFontSize"]');
+    const fontVal = contentEl.querySelector('.stqm-val-font');
+    fontSlider.addEventListener('input', () => {
+      fontVal.textContent = `${fontSlider.value} px`;
+    });
+    fontSlider.addEventListener('change', () => {
+      store.update({ menuFontSize: Number(fontSlider.value) });
+    });
+
+    contentEl.querySelectorAll('select[data-select]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        store.update({ [sel.dataset.select]: sel.value });
+      });
+    });
+
+    contentEl.querySelector('.stqm-btn-update').addEventListener('click', async () => {
+      const loader = host[LOADER_SYM];
+      if (loader && typeof loader.checkAndReload === 'function') {
+        notify('info', '正在检查远端更新...');
+        await loader.checkAndReload({ silent: false, force: false });
+      } else {
+        notify('info', '当前为本地直载模式，通过远程 Loader 安装后支持一键热更新');
+      }
+    });
+
+    contentEl.querySelector('.stqm-btn-reset').addEventListener('click', async () => {
+      const ok = await openConfirmDialog({
+        title: '恢复默认设置',
+        message: '确定要重置所有菜单项、原生菜单筛选和自定义按钮吗？',
+        confirmText: '恢复默认',
+        cancelText: '取消',
+        danger: true,
+      });
+      if (!ok) return;
+      store.reset();
+      applyNativeMenuFilters();
+      applyFullscreenMode(false, false);
+      renderActiveTab();
+      notify('success', '已恢复默认设置');
+    });
+  }
+
+  // === Tab 2: Built-in Menu Items (with category filter, search & in-place updates) ===
+  function renderItemsTab() {
+    const filterPills = [
+      { id: 'all', label: '全部' },
+      { id: 'enabled', label: '已开启' },
+      { id: 'native-gen', label: '生成' },
+      { id: 'native-mes', label: '消息' },
+      { id: 'native-chat', label: '对话' },
+      { id: 'preset-ext', label: '扩展预设' },
+    ];
+
+    contentEl.innerHTML = `
+      <div class="stqm-card stqm-card-tight">
+        <div class="stqm-search-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" class="stqm-input stqm-item-search" placeholder="筛选菜单项..." value="${escapeHtml(itemSearchQuery)}" />
+        </div>
+        <div class="stqm-filter-pills">
+          ${filterPills
+            .map(
+              (p) =>
+                `<button type="button" class="stqm-filter-pill ${itemFilterCat === p.id ? 'is-active' : ''}" data-cat="${p.id}">${p.label}</button>`
+            )
+            .join('')}
+        </div>
+        <div class="stqm-item-list"></div>
+      </div>
+    `;
+
+    const listEl = contentEl.querySelector('.stqm-item-list');
+    const searchEl = contentEl.querySelector('.stqm-item-search');
+
+    function populateItemRows() {
+      const s = store.get();
+      const q = itemSearchQuery.trim().toLowerCase();
+      const canReorder = itemFilterCat === 'all' && !q;
+
+      const visibleIds = s.itemOrder.filter((id) => {
+        const meta = BUILTIN_MAP[id];
+        if (!meta) return false;
+        if (itemFilterCat === 'enabled' && !s.enabledItems[id]) return false;
+        if (itemFilterCat !== 'all' && itemFilterCat !== 'enabled' && meta.category !== itemFilterCat) return false;
+        if (q && !meta.label.toLowerCase().includes(q) && !(meta.shortLabel || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!visibleIds.length) {
+        listEl.innerHTML = '<div class="stqm-empty-hint">当前筛选下没有菜单项</div>';
+        return;
+      }
+
+      listEl.innerHTML = visibleIds
+        .map((id, idx) => {
+          const meta = BUILTIN_MAP[id];
+          const enabled = !!s.enabledItems[id];
+          const inDock = !!s.gridItems[id];
+          const customLbl = s.customLabels && s.customLabels[id];
+          const displayName = customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label;
+          const scopeBadge =
+            meta.scope === 'latestAi' ? '最新AI' : meta.scope === 'message' ? '消息' : '全局';
+          return `
+            <div class="stqm-item-row ${enabled ? '' : 'is-dim'}" data-id="${id}">
+              <label class="stqm-item-main">
+                <input type="checkbox" class="stqm-toggle-input stqm-toggle-sm stqm-item-enable" ${enabled ? 'checked' : ''} />
+                <i class="${escapeHtml(meta.icon)} stqm-item-ico"></i>
+                <span class="stqm-item-name" title="${escapeHtml(meta.label)}">${escapeHtml(displayName)}</span>
+                <span class="stqm-mini-tag">${scopeBadge}</span>
+              </label>
+              <div class="stqm-item-ctrls">
+                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义该项在菜单上的显示文字">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" class="stqm-chip-btn stqm-item-dock ${inDock ? 'is-active' : ''}" title="置顶到高频宫格区">宫格</button>
+                ${
+                  canReorder
+                    ? `<button type="button" class="stqm-icon-btn stqm-item-up" title="上移" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-up"></i></button>
+                       <button type="button" class="stqm-icon-btn stqm-item-down" title="下移" ${idx === visibleIds.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-down"></i></button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function syncReorderDisabledState() {
+      const rows = Array.from(listEl.querySelectorAll('.stqm-item-row'));
+      rows.forEach((r, i) => {
+        const up = r.querySelector('.stqm-item-up');
+        const down = r.querySelector('.stqm-item-down');
+        if (up) up.disabled = i === 0;
+        if (down) down.disabled = i === rows.length - 1;
+      });
+    }
+
+    searchEl.addEventListener('input', () => {
+      itemSearchQuery = searchEl.value;
+      populateItemRows();
+    });
+
+    contentEl.querySelector('.stqm-filter-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('.stqm-filter-pill');
+      if (!pill) return;
+      itemFilterCat = pill.dataset.cat;
+      contentEl.querySelectorAll('.stqm-filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+      populateItemRows();
+    });
+
+    listEl.addEventListener('click', (e) => {
+      const row = e.target.closest('.stqm-item-row');
+      if (!row) return;
+      const id = row.dataset.id;
+      const cur = store.get();
+
+      if (e.target.classList.contains('stqm-item-enable')) {
+        const nextEnabled = { ...cur.enabledItems, [id]: e.target.checked };
+        store.update({ enabledItems: nextEnabled });
+        row.classList.toggle('is-dim', !e.target.checked);
+        return;
+      }
+
+      const renameBtn = e.target.closest('.stqm-item-rename');
+      if (renameBtn) {
+        const meta = BUILTIN_MAP[id];
+        openPromptDialog({
+          title: '自定义菜单显示文字',
+          message: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，留空恢复默认）`,
+          defaultValue: (cur.customLabels && cur.customLabels[id]) || '',
+          placeholder: '输入自定义短字，如：重roll',
+        }).then((val) => {
+          if (val === null) return;
+          const trimmed = val.trim();
+          const nextLabels = { ...(store.get().customLabels || {}) };
+          if (trimmed) nextLabels[id] = trimmed;
+          else delete nextLabels[id];
+          store.update({ customLabels: nextLabels });
+          const nameEl = row.querySelector('.stqm-item-name');
+          if (nameEl) {
+            nameEl.textContent = trimmed ? `${trimmed} (${meta.shortLabel || meta.label})` : meta.label;
+          }
+        });
+        return;
+      }
+
+      const dockBtn = e.target.closest('.stqm-item-dock');
+      if (dockBtn) {
+        const nextVal = !cur.gridItems[id];
+        store.update({ gridItems: { ...cur.gridItems, [id]: nextVal } });
+        dockBtn.classList.toggle('is-active', nextVal);
+        return;
+      }
+
+      if (e.target.closest('.stqm-item-up')) {
+        const idx = cur.itemOrder.indexOf(id);
+        if (idx > 0) {
+          const nextOrder = cur.itemOrder.slice();
+          [nextOrder[idx - 1], nextOrder[idx]] = [nextOrder[idx], nextOrder[idx - 1]];
+          store.update({ itemOrder: nextOrder });
+          const prevRow = row.previousElementSibling;
+          if (prevRow) listEl.insertBefore(row, prevRow);
+          syncReorderDisabledState();
+        }
+        return;
+      }
+
+      if (e.target.closest('.stqm-item-down')) {
+        const idx = cur.itemOrder.indexOf(id);
+        if (idx >= 0 && idx < cur.itemOrder.length - 1) {
+          const nextOrder = cur.itemOrder.slice();
+          [nextOrder[idx + 1], nextOrder[idx]] = [nextOrder[idx], nextOrder[idx + 1]];
+          store.update({ itemOrder: nextOrder });
+          const nextRow = row.nextElementSibling;
+          if (nextRow) listEl.insertBefore(nextRow, row);
+          syncReorderDisabledState();
+        }
+      }
+    });
+
+    populateItemRows();
+  }
+
+  // === Tab 3: Native Hamburger & Wand Menu Customizer (in-place toggles, zero scroll jump) ===
+  function renderNativeTab() {
+    const s = store.get();
+    const { hamburger, wand } = scanNativeMenus();
+    const mirroredSet = new Set((s.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
+
+    const buildGroupHtml = (title, icon, source, items) => {
+      const hiddenMap = source === 'hamburger' ? s.hiddenHamburger : s.hiddenWand;
+      const hiddenCount = items.filter((it) => hiddenMap[it.key]).length;
+      const rows = items.length
+        ? items
+            .map((it) => {
+              const showInNative = !hiddenMap[it.key];
+              const mappedBuiltinId = resolveMappedBuiltinId(it);
+              const inContext = mappedBuiltinId
+                ? !!s.enabledItems[mappedBuiltinId]
+                : mirroredSet.has(`${source}::${it.key}`);
+              return `
+                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}" data-builtin="${escapeHtml(mappedBuiltinId || '')}">
+                  <div class="stqm-native-label" title="${escapeHtml(it.rawLabel)}">
+                    <i class="${escapeHtml(it.icon)}"></i>
+                    <span class="stqm-nat-text">${escapeHtml(it.label)}</span>
+                    ${mappedBuiltinId ? '<span class="stqm-mini-tag" title="与「菜单项」里的内置项自动同步，不会重复">内置联动</span>' : ''}
+                  </div>
+                  <div class="stqm-native-toggles">
+                    <button type="button" class="stqm-icon-btn stqm-nat-rename" title="自定义中文备注名">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生菜单中显示">
+                      ${showInNative ? '显示' : '已隐藏'}
+                    </button>
+                    <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="${mappedBuiltinId ? '直接同步开关「菜单项」中的对应内置项，绝不重复' : '同步到长按菜单（与原生显隐互不影响）'}">
+                      ${inContext ? '在长按中' : '+长按'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')
+        : '<div class="stqm-empty-hint">未检测到条目</div>';
+
+      return `
+        <div class="stqm-card stqm-card-tight" data-native-group="${source}">
+          <div class="stqm-group-title">
+            <span class="stqm-group-heading">
+              <i class="${icon}"></i> ${title}
+              <span class="stqm-mini-tag stqm-group-stat">${items.length}项 · 隐藏${hiddenCount}</span>
+            </span>
+            <div class="stqm-group-mini-actions">
+              <button type="button" class="stqm-link-btn" data-bulk="${source}:showAll">全显</button>
+              <button type="button" class="stqm-link-btn" data-bulk="${source}:hideAll">全隐</button>
+            </div>
+          </div>
+          <div class="stqm-native-list">${rows}</div>
+        </div>
+      `;
+    };
+
+    contentEl.innerHTML = `
+      <div class="stqm-hint-bar">
+        <span>原生菜单显隐与长按菜单<b>互不干扰</b>；隐藏后依然可在长按菜单中触发。</span>
+        <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-nat-rescan">
+          <i class="fa-solid fa-arrows-rotate"></i> 重扫
+        </button>
+      </div>
+      ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}
+      ${buildGroupHtml('魔法棒菜单', 'fa-solid fa-wand-magic-sparkles', 'wand', wand)}
+    `;
+
+    function updateGroupStat(source) {
+      const groupEl = contentEl.querySelector(`[data-native-group="${source}"]`);
+      if (!groupEl) return;
+      const cur = store.get();
+      const hiddenMap = source === 'hamburger' ? cur.hiddenHamburger : cur.hiddenWand;
+      const list = source === 'hamburger' ? hamburger : wand;
+      const hiddenCount = list.filter((it) => hiddenMap[it.key]).length;
+      const statEl = groupEl.querySelector('.stqm-group-stat');
+      if (statEl) statEl.textContent = `${list.length}项 · 隐藏${hiddenCount}`;
+    }
+
+    contentEl.querySelector('.stqm-nat-rescan').addEventListener('click', () => {
+      applyNativeMenuFilters();
+      renderNativeTab();
+      notify('info', '已重新扫描汉堡与魔法棒菜单');
+    });
+
+    contentEl.querySelectorAll('button[data-bulk]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [source, action] = btn.dataset.bulk.split(':');
+        const list = source === 'hamburger' ? hamburger : wand;
+        const nextHidden = {};
+        if (action === 'hideAll') {
+          list.forEach((it) => { nextHidden[it.key] = true; });
+        }
+        store.update(source === 'hamburger' ? { hiddenHamburger: nextHidden } : { hiddenWand: nextHidden });
+        applyNativeMenuFilters();
+        // In-place update all vis buttons in this group
+        const groupEl = contentEl.querySelector(`[data-native-group="${source}"]`);
+        groupEl?.querySelectorAll('.stqm-nat-vis').forEach((vBtn) => {
+          const show = action !== 'hideAll';
+          vBtn.classList.toggle('is-active', show);
+          vBtn.textContent = show ? '显示' : '已隐藏';
+        });
+        updateGroupStat(source);
+      });
+    });
+
+    contentEl.querySelectorAll('.stqm-native-row').forEach((row) => {
+      const source = row.dataset.source;
+      const key = row.dataset.key;
+      const label = row.dataset.label;
+      const icon = row.dataset.icon;
+
+      const visBtn = row.querySelector('.stqm-nat-vis');
+      visBtn.addEventListener('click', () => {
+        const cur = store.get();
+        const mapKey = source === 'hamburger' ? 'hiddenHamburger' : 'hiddenWand';
+        const nextMap = { ...cur[mapKey] };
+        const willShow = !!nextMap[key];
+        if (willShow) delete nextMap[key];
+        else nextMap[key] = true;
+        store.update({ [mapKey]: nextMap });
+        applyNativeMenuFilters();
+        visBtn.classList.toggle('is-active', willShow);
+        visBtn.textContent = willShow ? '显示' : '已隐藏';
+        updateGroupStat(source);
+      });
+
+      const mirrorBtn = row.querySelector('.stqm-nat-mirror');
+      const mappedBuiltinId = row.dataset.builtin || '';
+      mirrorBtn.addEventListener('click', () => {
+        const cur = store.get();
+        if (mappedBuiltinId) {
+          // Two-way sync with built-in menu item instead of adding a duplicate mirror entry
+          const nextVal = !cur.enabledItems[mappedBuiltinId];
+          const cleanedMirrors = (cur.mirroredNativeItems || []).filter(
+            (m) => !(m.source === source && m.key === key)
+          );
+          store.update({
+            enabledItems: { ...cur.enabledItems, [mappedBuiltinId]: nextVal },
+            mirroredNativeItems: cleanedMirrors,
+          });
+          mirrorBtn.classList.toggle('is-active', nextVal);
+          mirrorBtn.textContent = nextVal ? '在长按中' : '+长按';
+          return;
+        }
+        const list = (cur.mirroredNativeItems || []).slice();
+        const idx = list.findIndex((m) => m.source === source && m.key === key);
+        const nowIn = idx < 0;
+        const latestLabel = row.dataset.label || label;
+        if (nowIn) list.push({ source, key, label: latestLabel, icon });
+        else list.splice(idx, 1);
+        store.update({ mirroredNativeItems: list });
+        mirrorBtn.classList.toggle('is-active', nowIn);
+        mirrorBtn.textContent = nowIn ? '在长按中' : '+长按';
+      });
+
+      const renameBtn = row.querySelector('.stqm-nat-rename');
+      renameBtn.addEventListener('click', async () => {
+        const cur = store.get();
+        const aliasKey = `${source}::${key}`;
+        const nextName = await openPromptDialog({
+          title: '自定义中文名称',
+          message: `原文：${row.dataset.raw || label}（留空则恢复默认）`,
+          defaultValue: cur.nativeAliases?.[aliasKey] || '',
+          placeholder: '输入便于识别的中文名',
+        });
+        if (nextName === null) return;
+        const trimmed = nextName.trim();
+        const nextAliases = { ...(cur.nativeAliases || {}) };
+        if (trimmed) nextAliases[aliasKey] = trimmed;
+        else delete nextAliases[aliasKey];
+        store.update({ nativeAliases: nextAliases });
+        const display = trimmed || translateNativeLabel(row.dataset.raw || label);
+        row.dataset.label = display;
+        const textEl = row.querySelector('.stqm-nat-text');
+        if (textEl) textEl.textContent = display;
+      });
+    });
+  }
+
+  // === Tab 4: Custom Buttons & Multi-step Click Recorder ===
+  function renderCustomTab() {
+    const s = store.get();
+    const btns = s.customButtons || [];
+
+    const listHtml = btns.length
+      ? btns
+          .map(
+            (b) => `
+          <div class="stqm-custom-row" data-cid="${escapeHtml(b.id)}">
+            <div class="stqm-custom-head">
+              <div class="stqm-custom-info">
+                <button type="button" class="stqm-icon-badge" data-cop="icon" title="点击切换图标">
+                  <i class="${escapeHtml(b.icon || 'fa-solid fa-bolt')}"></i>
+                </button>
+                <div class="stqm-custom-titles">
+                  <strong>${escapeHtml(b.label)}</strong>
+                  <span class="stqm-mini-tag">${b.type === 'slash' ? '斜杠命令' : b.onlyLastStep ? '直达末步' : `${(b.steps || []).length}步录制`}</span>
+                </div>
+              </div>
+              <div class="stqm-custom-ops">
+                <button type="button" class="stqm-icon-btn" data-cop="test" title="测试执行"><i class="fa-solid fa-play"></i></button>
+                <button type="button" class="stqm-icon-btn" data-cop="rename" title="改名"><i class="fa-solid fa-pen"></i></button>
+                ${
+                  b.type === 'steps' && (b.steps || []).length > 1
+                    ? `<button type="button" class="stqm-icon-btn" data-cop="toggleMode" title="切换直达末步 / 完整路径"><i class="fa-solid fa-route"></i></button>`
+                    : ''
+                }
+                <button type="button" class="stqm-icon-btn is-danger" data-cop="delete" title="删除"><i class="fa-regular fa-trash-can"></i></button>
+              </div>
+            </div>
+            <div class="stqm-custom-detail">
+              <code>${escapeHtml(b.type === 'slash' ? (b.command || '') : (b.steps || []).join(' -> '))}</code>
+            </div>
+          </div>
+        `
+          )
+          .join('')
+      : '<div class="stqm-empty-hint">暂无自定义按钮。点上方「录制页面按钮」可轻松绑定藏在深层抽屉里的扩展。</div>';
+
+    contentEl.innerHTML = `
+      <div class="stqm-card stqm-card-tight">
+        <div class="stqm-custom-add-bar">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary stqm-act-record" style="flex:1;">
+            <i class="fa-solid fa-record-vinyl"></i> 录制页面按钮
+          </button>
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-act-add-slash" style="flex:1;">
+            <i class="fa-solid fa-terminal"></i> 添加斜杠命令
+          </button>
+        </div>
+        <div class="stqm-row-desc" style="margin-bottom:8px;">
+          开启录制后正常依次点开抽屉并点击目标按钮，再点顶部“完成”即可保存。点击左侧图标可循环切换图标。
+        </div>
+        <div class="stqm-custom-list">${listHtml}</div>
+      </div>
+    `;
+
+    contentEl.querySelector('.stqm-act-record').addEventListener('click', () => {
+      startClickRecorder(() => {
+        if (activeTab === 'custom') renderCustomTab();
+      });
+    });
+
+    contentEl.querySelector('.stqm-act-add-slash').addEventListener('click', async () => {
+      const label = await openPromptDialog({
+        title: '新建斜杠命令按钮 (1/2)',
+        message: '请输入显示在长按菜单上的按钮名称：',
+        placeholder: '例如：切换背景',
+      });
+      if (!label || !label.trim()) return;
+      const command = await openPromptDialog({
+        title: '新建斜杠命令按钮 (2/2)',
+        message: '请输入要执行的 SillyTavern 斜杠命令：',
+        placeholder: '例如：/bg 或 /hide 0',
+      });
+      if (!command || !command.trim()) return;
+      const cur = store.get();
+      store.update({
+        customButtons: [
+          ...cur.customButtons,
+          {
+            id: 'custom_' + Date.now().toString(36),
+            label: label.trim(),
+            icon: 'fa-solid fa-terminal',
+            type: 'slash',
+            command: command.trim(),
+          },
+        ],
+      });
+      renderCustomTab();
+      notify('success', `已添加斜杠命令按钮「${label.trim()}」`);
+    });
+
+    contentEl.querySelector('.stqm-custom-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-cop]');
+      if (!btn) return;
+      const row = btn.closest('.stqm-custom-row');
+      const cid = row?.dataset.cid;
+      const cur = store.get();
+      const target = cur.customButtons.find((x) => x.id === cid);
+      if (!target) return;
+
+      const op = btn.dataset.cop;
+      if (op === 'test') {
+        if (target.type === 'slash') await runSlashCommand(target.command);
+        else await runRecordedSteps(target);
+      } else if (op === 'icon') {
+        const curIdx = ICON_PRESETS.indexOf(target.icon);
+        const nextIcon = ICON_PRESETS[(curIdx + 1) % ICON_PRESETS.length];
+        const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, icon: nextIcon } : x));
+        store.update({ customButtons: next });
+        const iEl = btn.querySelector('i');
+        if (iEl) iEl.className = nextIcon;
+      } else if (op === 'rename') {
+        const nextName = await openPromptDialog({
+          title: '重命名快捷按钮',
+          defaultValue: target.label,
+          placeholder: '按钮名称',
+        });
+        if (nextName && nextName.trim()) {
+          const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, label: nextName.trim() } : x));
+          store.update({ customButtons: next });
+          renderCustomTab();
+        }
+      } else if (op === 'toggleMode') {
+        const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, onlyLastStep: !x.onlyLastStep } : x));
+        store.update({ customButtons: next });
+        renderCustomTab();
+      } else if (op === 'delete') {
+        const ok = await openConfirmDialog({
+          title: '删除自定义按钮',
+          message: `确定要删除「${target.label}」吗？`,
+          confirmText: '删除',
+          cancelText: '取消',
+          danger: true,
+        });
+        if (!ok) return;
+        store.update({ customButtons: cur.customButtons.filter((x) => x.id !== cid) });
+        renderCustomTab();
+      }
+    });
+  }
+
+  function renderActiveTab() {
+    tabButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.tab === activeTab));
+    if (activeTab === 'general') renderGeneralTab();
+    else if (activeTab === 'items') renderItemsTab();
+    else if (activeTab === 'native') renderNativeTab();
+    else if (activeTab === 'custom') renderCustomTab();
+  }
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (activeTab === btn.dataset.tab) return;
+      activeTab = btn.dataset.tab;
+      renderActiveTab();
+    });
+  });
+
+  renderActiveTab();
+  container.appendChild(root);
+  trackDom(root);
+}

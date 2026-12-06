@@ -1,0 +1,13 @@
+{
+  "name": "st-menu",
+  "version": "1.0.0",
+  "description": "SillyTavern message context menu & native menu customizer for Tavern Helper (JS-Slash-Runner)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cone97218-alt/menu.git"
+  }
+}
