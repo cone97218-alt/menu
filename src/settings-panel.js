@@ -234,7 +234,7 @@ function mountSettingsDrawer() {
     overlay.id = 'stqm-catalog-overlay';
     overlay.className = 'stqm-modal-overlay';
 
-    const cats = ['native-mes', 'native-gen', 'preset-ext'];
+    const cats = ['quick', 'tools'];
     const buildGroupsHtml = () => {
       const activeSet = new Set(store.get().activeBuiltinIds || []);
       return cats
@@ -486,14 +486,32 @@ function mountSettingsDrawer() {
     populateItemRows();
   }
 
-  // === Tab 3: Native Hamburger & Wand Menu Customizer (in-place toggles, zero scroll jump) ===
+  // === Tab 3: Native Hamburger, Wand & Message Bar Customizer (in-place toggles, zero scroll jump) ===
   function renderNativeTab() {
     const s = store.get();
-    const { hamburger, wand } = scanNativeMenus();
+    const { hamburger, wand, mesbar } = scanNativeMenus();
     const mirroredSet = new Set((s.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
 
+    const getHiddenMap = (curState, source) => {
+      if (source === 'hamburger') return curState.hiddenHamburger || {};
+      if (source === 'wand') return curState.hiddenWand || {};
+      return curState.hiddenMesbar || {};
+    };
+
+    const getStoreMapKey = (source) => {
+      if (source === 'hamburger') return 'hiddenHamburger';
+      if (source === 'wand') return 'hiddenWand';
+      return 'hiddenMesbar';
+    };
+
+    const getListBySource = (source) => {
+      if (source === 'hamburger') return hamburger;
+      if (source === 'wand') return wand;
+      return mesbar;
+    };
+
     const buildGroupHtml = (title, icon, source, items) => {
-      const hiddenMap = source === 'hamburger' ? s.hiddenHamburger : s.hiddenWand;
+      const hiddenMap = getHiddenMap(s, source);
       const hiddenCount = items.filter((it) => hiddenMap[it.key]).length;
       const rows = items.length
         ? items
@@ -501,7 +519,7 @@ function mountSettingsDrawer() {
               const showInNative = !hiddenMap[it.key];
               const inContext = mirroredSet.has(`${source}::${it.key}`);
               return `
-                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}">
+                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}" data-selector="${escapeHtml(it.selector || '')}" data-danger="${it.isDanger ? '1' : ''}">
                   <div class="stqm-native-label" title="${escapeHtml(it.rawLabel)}">
                     <i class="${escapeHtml(it.icon)}"></i>
                     <span class="stqm-nat-text">${escapeHtml(it.label)}</span>
@@ -510,7 +528,7 @@ function mountSettingsDrawer() {
                     <button type="button" class="stqm-icon-btn stqm-nat-rename" title="自定义中文备注名">
                       <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生菜单中显示">
+                    <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生界面中显示">
                       ${showInNative ? '显示' : '已隐藏'}
                     </button>
                     <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="同步到长按菜单（与原生显隐互不影响）">
@@ -521,7 +539,7 @@ function mountSettingsDrawer() {
               `;
             })
             .join('')
-        : '<div class="stqm-empty-hint">未检测到条目</div>';
+        : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : '未检测到条目'}</div>`;
 
       return `
         <div class="stqm-card stqm-card-tight" data-native-group="${source}">
@@ -543,10 +561,11 @@ function mountSettingsDrawer() {
     contentEl.innerHTML = `
       <div class="stqm-hint-bar">
         <span>原生菜单显隐与长按菜单<b>互不干扰</b>；隐藏后依然可在长按菜单中触发。</span>
-        <button type="button" class="stqm-icon-btn stqm-nat-rescan" title="重新扫描汉堡与魔法棒菜单">
+        <button type="button" class="stqm-icon-btn stqm-nat-rescan" title="重新扫描所有原生菜单">
           <i class="fa-solid fa-arrows-rotate"></i>
         </button>
       </div>
+      ${buildGroupHtml('消息更多操作栏', 'fa-solid fa-ellipsis', 'mesbar', mesbar)}
       ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}
       ${buildGroupHtml('魔法棒菜单', 'fa-solid fa-wand-magic-sparkles', 'wand', wand)}
     `;
@@ -555,8 +574,8 @@ function mountSettingsDrawer() {
       const groupEl = contentEl.querySelector(`[data-native-group="${source}"]`);
       if (!groupEl) return;
       const cur = store.get();
-      const hiddenMap = source === 'hamburger' ? cur.hiddenHamburger : cur.hiddenWand;
-      const list = source === 'hamburger' ? hamburger : wand;
+      const hiddenMap = getHiddenMap(cur, source);
+      const list = getListBySource(source);
       const hiddenCount = list.filter((it) => hiddenMap[it.key]).length;
       const statEl = groupEl.querySelector('.stqm-group-stat');
       if (statEl) statEl.textContent = `${list.length}项 · 隐藏${hiddenCount}`;
@@ -565,20 +584,19 @@ function mountSettingsDrawer() {
     contentEl.querySelector('.stqm-nat-rescan').addEventListener('click', () => {
       applyNativeMenuFilters();
       renderNativeTab();
-      notify('info', '已重新扫描汉堡与魔法棒菜单');
+      notify('info', '已重新扫描消息栏、汉堡与魔法棒菜单');
     });
 
     contentEl.querySelectorAll('button[data-bulk]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const [source, action] = btn.dataset.bulk.split(':');
-        const list = source === 'hamburger' ? hamburger : wand;
+        const list = getListBySource(source);
         const nextHidden = {};
         if (action === 'hideAll') {
           list.forEach((it) => { nextHidden[it.key] = true; });
         }
-        store.update(source === 'hamburger' ? { hiddenHamburger: nextHidden } : { hiddenWand: nextHidden });
+        store.update({ [getStoreMapKey(source)]: nextHidden });
         applyNativeMenuFilters();
-        // In-place update all vis buttons in this group
         const groupEl = contentEl.querySelector(`[data-native-group="${source}"]`);
         groupEl?.querySelectorAll('.stqm-nat-vis').forEach((vBtn) => {
           const show = action !== 'hideAll';
@@ -594,12 +612,14 @@ function mountSettingsDrawer() {
       const key = row.dataset.key;
       const label = row.dataset.label;
       const icon = row.dataset.icon;
+      const selector = row.dataset.selector || '';
+      const isDanger = row.dataset.danger === '1';
 
       const visBtn = row.querySelector('.stqm-nat-vis');
       visBtn.addEventListener('click', () => {
         const cur = store.get();
-        const mapKey = source === 'hamburger' ? 'hiddenHamburger' : 'hiddenWand';
-        const nextMap = { ...cur[mapKey] };
+        const mapKey = getStoreMapKey(source);
+        const nextMap = { ...(cur[mapKey] || {}) };
         const willShow = !!nextMap[key];
         if (willShow) delete nextMap[key];
         else nextMap[key] = true;
@@ -617,8 +637,11 @@ function mountSettingsDrawer() {
         const idx = list.findIndex((m) => m.source === source && m.key === key);
         const nowIn = idx < 0;
         const latestLabel = row.dataset.label || label;
-        if (nowIn) list.push({ source, key, label: latestLabel, icon });
-        else list.splice(idx, 1);
+        if (nowIn) {
+          list.push({ source, key, label: latestLabel, icon, selector, isDanger });
+        } else {
+          list.splice(idx, 1);
+        }
         store.update({ mirroredNativeItems: list });
         mirrorBtn.classList.toggle('is-active', nowIn);
         mirrorBtn.textContent = nowIn ? '在长按中' : '+长按';
@@ -648,62 +671,196 @@ function mountSettingsDrawer() {
     });
   }
 
-  // === Tab 4: Custom Buttons & Multi-step Click Recorder ===
+  // === Custom JS Button Modal ===
+  function openCustomJsModal(existingBtn, onSaved) {
+    const old = doc.getElementById('stqm-js-modal-overlay');
+    if (old) old.remove();
+
+    const isEdit = Boolean(existingBtn);
+    const overlay = doc.createElement('div');
+    overlay.id = 'stqm-js-modal-overlay';
+    overlay.className = 'stqm-modal-overlay';
+    overlay.innerHTML = `
+      <div class="stqm-panel stqm-catalog-panel" role="dialog" aria-modal="true">
+        <div class="stqm-panel-header">
+          <div class="stqm-panel-title">
+            <i class="fa-solid fa-code"></i>
+            <span>${isEdit ? '编辑 JS 快捷按钮' : '添加自定义 JS 按钮'}</span>
+          </div>
+          <button type="button" class="stqm-icon-btn stqm-js-close" aria-label="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="stqm-cat-body" style="gap:10px;">
+          <div class="stqm-field-row">
+            <span class="stqm-row-label">按钮名称</span>
+            <input type="text" class="stqm-input stqm-js-name" style="max-width:220px;" placeholder="例如：API / 生图" />
+          </div>
+          <div class="stqm-field-row">
+            <span class="stqm-row-label">显示范围</span>
+            <select class="stqm-select stqm-select-compact stqm-js-scope">
+              <option value="global">全局可用（空白处也显示）</option>
+              <option value="message">仅长按某条消息时显示</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <span class="stqm-row-desc">可用变量：<code>host</code>、<code>doc</code>、<code>mesId</code>、<code>mesEl</code>、<code>isUser</code>、<code>notify</code>、<code>getContext()</code></span>
+            <textarea class="stqm-textarea stqm-js-code" rows="8" placeholder="在此粘贴 JS 代码..."></textarea>
+          </div>
+        </div>
+        <div class="stqm-panel-footer" style="justify-content:flex-end;">
+          <button type="button" class="stqm-btn stqm-btn-ghost stqm-js-cancel">取消</button>
+          <button type="button" class="stqm-btn stqm-btn-primary stqm-js-save">保存</button>
+        </div>
+      </div>
+    `;
+
+    const nameInp = overlay.querySelector('.stqm-js-name');
+    const scopeSel = overlay.querySelector('.stqm-js-scope');
+    const codeTa = overlay.querySelector('.stqm-js-code');
+    if (existingBtn) {
+      nameInp.value = existingBtn.label || '';
+      scopeSel.value = existingBtn.scope || 'global';
+      codeTa.value = existingBtn.code || '';
+    }
+
+    const close = () => {
+      doc.removeEventListener('keydown', onKey, true);
+      overlay.classList.remove('is-open');
+      setTimeout(() => overlay.remove(), 140);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    };
+
+    overlay.querySelector('.stqm-js-save').addEventListener('click', () => {
+      const label = nameInp.value.trim();
+      const code = codeTa.value.trim();
+      if (!label) { notify('warning', '请填写按钮名称'); return; }
+      if (!code) { notify('warning', '请粘贴 JS 代码'); return; }
+
+      const cur = store.get();
+      if (isEdit) {
+        const next = cur.customButtons.map((b) =>
+          b.id === existingBtn.id ? { ...b, label, scope: scopeSel.value, code } : b
+        );
+        store.update({ customButtons: next });
+      } else {
+        store.update({
+          customButtons: [
+            ...cur.customButtons,
+            {
+              id: 'custom_' + Date.now().toString(36),
+              label,
+              icon: 'fa-solid fa-code',
+              type: 'js',
+              scope: scopeSel.value,
+              code,
+            },
+          ],
+        });
+      }
+      close();
+      notify('success', isEdit ? `已更新「${label}」` : `已添加 JS 按钮「${label}」`);
+      if (typeof onSaved === 'function') onSaved();
+    });
+
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('.stqm-js-close').addEventListener('click', close);
+    overlay.querySelector('.stqm-js-cancel').addEventListener('click', close);
+    doc.addEventListener('keydown', onKey, true);
+
+    doc.body.appendChild(overlay);
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+    setTimeout(() => nameInp.focus(), 30);
+  }
+
+  // === Tab 4: Custom Buttons (JS code, Click Recorder, Slash Command) ===
   function renderCustomTab() {
     const s = store.get();
     const btns = s.customButtons || [];
 
     const listHtml = btns.length
       ? btns
-          .map(
-            (b) => `
-          <div class="stqm-custom-row" data-cid="${escapeHtml(b.id)}">
-            <div class="stqm-custom-head">
-              <div class="stqm-custom-info">
-                <button type="button" class="stqm-icon-badge" data-cop="icon" title="点击切换图标">
-                  <i class="${escapeHtml(b.icon || 'fa-solid fa-bolt')}"></i>
-                </button>
-                <div class="stqm-custom-titles">
-                  <strong>${escapeHtml(b.label)}</strong>
-                  <span class="stqm-mini-tag">${b.type === 'slash' ? '斜杠命令' : b.onlyLastStep ? '直达末步' : `${(b.steps || []).length}步录制`}</span>
+          .map((b) => {
+            const typeTag =
+              b.type === 'js'
+                ? b.scope === 'message'
+                  ? 'JS·消息'
+                  : 'JS·全局'
+                : b.type === 'slash'
+                  ? '斜杠命令'
+                  : b.onlyLastStep
+                    ? '直达末步'
+                    : `${(b.steps || []).length}步录制`;
+            const detail =
+              b.type === 'js'
+                ? (b.code || '').replace(/\s+/g, ' ').slice(0, 80)
+                : b.type === 'slash'
+                  ? b.command || ''
+                  : (b.steps || []).join(' -> ');
+            return `
+              <div class="stqm-custom-row" data-cid="${escapeHtml(b.id)}">
+                <div class="stqm-custom-head">
+                  <div class="stqm-custom-info">
+                    <button type="button" class="stqm-icon-badge" data-cop="icon" title="点击切换图标">
+                      <i class="${escapeHtml(b.icon || 'fa-solid fa-bolt')}"></i>
+                    </button>
+                    <div class="stqm-custom-titles">
+                      <strong>${escapeHtml(b.label)}</strong>
+                      <span class="stqm-mini-tag">${typeTag}</span>
+                    </div>
+                  </div>
+                  <div class="stqm-custom-ops">
+                    <button type="button" class="stqm-icon-btn" data-cop="test" title="测试执行"><i class="fa-solid fa-play"></i></button>
+                    <button type="button" class="stqm-icon-btn" data-cop="edit" title="${b.type === 'js' ? '编辑代码' : '改名'}"><i class="fa-solid fa-pen"></i></button>
+                    ${
+                      b.type === 'steps' && (b.steps || []).length > 1
+                        ? `<button type="button" class="stqm-icon-btn" data-cop="toggleMode" title="切换直达末步 / 完整路径"><i class="fa-solid fa-route"></i></button>`
+                        : ''
+                    }
+                    <button type="button" class="stqm-icon-btn is-danger" data-cop="delete" title="删除"><i class="fa-regular fa-trash-can"></i></button>
+                  </div>
+                </div>
+                <div class="stqm-custom-detail">
+                  <code>${escapeHtml(detail)}</code>
                 </div>
               </div>
-              <div class="stqm-custom-ops">
-                <button type="button" class="stqm-icon-btn" data-cop="test" title="测试执行"><i class="fa-solid fa-play"></i></button>
-                <button type="button" class="stqm-icon-btn" data-cop="rename" title="改名"><i class="fa-solid fa-pen"></i></button>
-                ${
-                  b.type === 'steps' && (b.steps || []).length > 1
-                    ? `<button type="button" class="stqm-icon-btn" data-cop="toggleMode" title="切换直达末步 / 完整路径"><i class="fa-solid fa-route"></i></button>`
-                    : ''
-                }
-                <button type="button" class="stqm-icon-btn is-danger" data-cop="delete" title="删除"><i class="fa-regular fa-trash-can"></i></button>
-              </div>
-            </div>
-            <div class="stqm-custom-detail">
-              <code>${escapeHtml(b.type === 'slash' ? (b.command || '') : (b.steps || []).join(' -> '))}</code>
-            </div>
-          </div>
-        `
-          )
+            `;
+          })
           .join('')
-      : '<div class="stqm-empty-hint">暂无自定义按钮。点上方「录制页面按钮」可轻松绑定藏在深层抽屉里的扩展。</div>';
+      : '<div class="stqm-empty-hint">暂无自定义按钮。可粘贴外部扩展联动 JS 代码、录制深层页面按钮，或绑定斜杠命令。</div>';
 
     contentEl.innerHTML = `
       <div class="stqm-card stqm-card-tight">
-        <div class="stqm-custom-add-bar">
-          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary stqm-act-record" style="flex:1;">
-            <i class="fa-solid fa-record-vinyl"></i> 录制页面按钮
+        <div class="stqm-custom-add-bar" style="flex-wrap:wrap;">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary stqm-act-add-js" style="flex:1;">
+            <i class="fa-solid fa-code"></i> 添加 JS 代码
+          </button>
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-act-record" style="flex:1;">
+            <i class="fa-solid fa-record-vinyl"></i> 录制按钮
           </button>
           <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-act-add-slash" style="flex:1;">
-            <i class="fa-solid fa-terminal"></i> 添加斜杠命令
+            <i class="fa-solid fa-terminal"></i> 斜杠命令
           </button>
         </div>
-        <div class="stqm-row-desc" style="margin-bottom:8px;">
-          开启录制后正常依次点开抽屉并点击目标按钮，再点顶部“完成”即可保存。点击左侧图标可循环切换图标。
+        <div class="stqm-row-desc" style="margin-bottom:6px;">
+          外部扩展联动推荐使用「添加 JS 代码」；点击按钮左侧图标可循环切换图标。
         </div>
         <div class="stqm-custom-list">${listHtml}</div>
       </div>
     `;
+
+    contentEl.querySelector('.stqm-act-add-js').addEventListener('click', () => {
+      openCustomJsModal(null, () => {
+        if (activeTab === 'custom') renderCustomTab();
+      });
+    });
 
     contentEl.querySelector('.stqm-act-record').addEventListener('click', () => {
       startClickRecorder(() => {
@@ -753,6 +910,7 @@ function mountSettingsDrawer() {
       const op = btn.dataset.cop;
       if (op === 'test') {
         if (target.type === 'slash') await runSlashCommand(target.command);
+        else if (target.type === 'js') await runCustomJs(target, {});
         else await runRecordedSteps(target);
       } else if (op === 'icon') {
         const curIdx = ICON_PRESETS.indexOf(target.icon);
@@ -761,16 +919,22 @@ function mountSettingsDrawer() {
         store.update({ customButtons: next });
         const iEl = btn.querySelector('i');
         if (iEl) iEl.className = nextIcon;
-      } else if (op === 'rename') {
-        const nextName = await openPromptDialog({
-          title: '重命名快捷按钮',
-          defaultValue: target.label,
-          placeholder: '按钮名称',
-        });
-        if (nextName && nextName.trim()) {
-          const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, label: nextName.trim() } : x));
-          store.update({ customButtons: next });
-          renderCustomTab();
+      } else if (op === 'edit') {
+        if (target.type === 'js') {
+          openCustomJsModal(target, () => {
+            if (activeTab === 'custom') renderCustomTab();
+          });
+        } else {
+          const nextName = await openPromptDialog({
+            title: '重命名快捷按钮',
+            defaultValue: target.label,
+            placeholder: '按钮名称',
+          });
+          if (nextName && nextName.trim()) {
+            const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, label: nextName.trim() } : x));
+            store.update({ customButtons: next });
+            renderCustomTab();
+          }
         }
       } else if (op === 'toggleMode') {
         const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, onlyLastStep: !x.onlyLastStep } : x));

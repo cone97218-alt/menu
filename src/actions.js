@@ -1,4 +1,4 @@
-// Action handlers for ST native features, preset extensions, mirrored items, and custom buttons
+// Action handlers for script-exclusive built-ins, slash commands, recorded click steps, and custom JS snippets
 
 function applyFullscreenMode(enabled, hideSendForm) {
   if (enabled) {
@@ -54,7 +54,7 @@ async function runRecordedSteps(btn) {
     let el = null;
     try {
       el = doc.querySelector(selector);
-    } catch (err) {
+    } catch {
       notify('error', `无效的选择器: ${selector}`);
       return;
     }
@@ -69,50 +69,34 @@ async function runRecordedSteps(btn) {
   }
 }
 
-async function copyTextToClipboard(text) {
+async function runCustomJs(btn, ctxInfo) {
+  const code = String(btn.code || '').trim();
+  if (!code) {
+    notify('warning', `自定义 JS 按钮「${btn.label}」代码为空`);
+    return;
+  }
+  const { mesId = null, mesEl = null, isUser = false } = ctxInfo || {};
   try {
-    if (host.navigator && host.navigator.clipboard && host.navigator.clipboard.writeText) {
-      await host.navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {}
-  try {
-    const ta = doc.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
-    doc.body.appendChild(ta);
-    ta.select();
-    doc.execCommand('copy');
-    ta.remove();
-    return true;
-  } catch {
-    return false;
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    const fn = new AsyncFunction('host', 'doc', 'mesId', 'mesEl', 'isUser', 'notify', 'getContext', code);
+    await fn(host, doc, mesId, mesEl, isUser, notify, getSTContext);
+  } catch (err) {
+    console.error('[ST-Menu] Custom JS error:', btn.label, err);
+    notify('error', `「${btn.label}」执行出错: ${err?.message || String(err)}`);
   }
 }
 
 async function executeBuiltinAction(actionId, ctxInfo) {
-  const { mesId, mesEl, isUser, clickedTextSnippet } = ctxInfo || {};
+  const { mesId, clickedTextSnippet } = ctxInfo || {};
   const stCtx = getSTContext();
 
   try {
     switch (actionId) {
-      case 'startGen': {
-        const sendBtn = doc.getElementById('send_but');
-        if (sendBtn) {
-          triggerClick(sendBtn);
-        } else if (stCtx && typeof stCtx.generate === 'function') {
-          await stCtx.generate();
-        }
-        break;
-      }
-
-      case 'stopGen': {
-        const stopBtn = doc.getElementById('mes_stop');
-        if (stopBtn) {
-          triggerClick(stopBtn);
-        } else if (stCtx && typeof stCtx.stopGeneration === 'function') {
-          stCtx.stopGeneration();
-        }
+      case 'fullscreen': {
+        const cur = store.get();
+        const next = !cur.fullscreenEnabled;
+        store.update({ fullscreenEnabled: next });
+        applyFullscreenMode(next, cur.fullscreenHideSendForm);
         break;
       }
 
@@ -130,6 +114,20 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
+      case 'startGen': {
+        const sendBtn = doc.getElementById('send_but');
+        if (sendBtn) triggerClick(sendBtn);
+        else if (stCtx && typeof stCtx.generate === 'function') await stCtx.generate();
+        break;
+      }
+
+      case 'stopGen': {
+        const stopBtn = doc.getElementById('mes_stop');
+        if (stopBtn) triggerClick(stopBtn);
+        else if (stCtx && typeof stCtx.stopGeneration === 'function') stCtx.stopGeneration();
+        break;
+      }
+
       case 'editSegmented': {
         if (mesId == null) return;
         openEnhancedEditor(mesId, { mode: 'segmented', clickedTextSnippet });
@@ -142,126 +140,8 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'copyMessage': {
-        if (mesId == null || !stCtx?.chat?.[mesId]) return;
-        const ok = await copyTextToClipboard(stCtx.chat[mesId].mes || '');
-        if (ok) notify('success', `已复制第 #${mesId} 楼消息`);
-        else notify('error', '复制失败，请检查剪贴板权限');
-        break;
-      }
-
-      case 'toggleHide': {
-        if (mesId == null || !stCtx?.chat?.[mesId]) return;
-        const msg = stCtx.chat[mesId];
-        const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
-        try {
-          const chatsMod = await importST('/scripts/chats.js');
-          if (chatsMod && typeof chatsMod.hideChatMessageRange === 'function') {
-            await chatsMod.hideChatMessageRange(mesId, mesId, isHidden);
-            notify('success', isHidden ? `已显示第 #${mesId} 楼` : `已隐藏第 #${mesId} 楼`);
-            return;
-          }
-        } catch {}
-        // Fallback: click native hide button inside message
-        const hideBtn = mesEl?.querySelector('.mes_hide, .mes_unhide');
-        if (hideBtn) triggerClick(hideBtn);
-        else await runSlashCommand(isHidden ? `/unhide ${mesId}` : `/hide ${mesId}`);
-        break;
-      }
-
-      case 'deleteMessage': {
-        if (mesId == null || !stCtx?.chat?.[mesId]) return;
-        const confirmed = await openConfirmDialog({
-          title: '删除消息',
-          message: `确定要永久删除第 #${mesId} 楼消息吗？此操作无法撤销。`,
-          confirmText: '确认删除',
-          cancelText: '取消',
-          danger: true,
-        });
-        if (!confirmed) return;
-        if (typeof stCtx.deleteMessage === 'function') {
-          await stCtx.deleteMessage(mesId, undefined, false);
-        } else {
-          await deleteMessagesBatch([mesId]);
-        }
-        notify('success', `已删除第 #${mesId} 楼消息`);
-        break;
-      }
-
-      case 'createBranch': {
-        if (mesId == null) return;
-        const branchBtn = mesEl?.querySelector('.mes_create_branch');
-        if (branchBtn) {
-          triggerClick(branchBtn);
-          return;
-        }
-        try {
-          const bm = await importST('/scripts/bookmarks.js');
-          if (bm && typeof bm.branchChat === 'function') {
-            await bm.branchChat(mesId);
-            return;
-          }
-        } catch {}
-        await runSlashCommand(`/branch-create ${mesId}`);
-        break;
-      }
-
-      case 'createCheckpoint': {
-        if (mesId == null) return;
-        const cpBtn = mesEl?.querySelector('.mes_create_bookmark');
-        if (cpBtn) {
-          triggerClick(cpBtn);
-          return;
-        }
-        await runSlashCommand(`/checkpoint-create ${mesId}`);
-        break;
-      }
-
       case 'manageMessages': {
         openMessageManagerModal(mesId);
-        break;
-      }
-
-      case 'fullscreen': {
-        const cur = store.get();
-        const next = !cur.fullscreenEnabled;
-        store.update({ fullscreenEnabled: next });
-        applyFullscreenMode(next, cur.fullscreenHideSendForm);
-        break;
-      }
-
-      // === Built-in 3rd-party Extension Presets ===
-      case 'extApi': {
-        if (host.ApiConfigManager && typeof host.ApiConfigManager.show === 'function') {
-          host.ApiConfigManager.show();
-        } else {
-          notify('warning', 'API 配置管理器扩展未加载或未启用');
-        }
-        break;
-      }
-
-      case 'extPurifierDiff': {
-        if (mesId == null) return;
-        const diffBtn = doc.querySelector(`.blai-diff-btn[data-index="${mesId}"], .bl-diff-btn[data-index="${mesId}"]`);
-        if (diffBtn) triggerClick(diffBtn);
-        else notify('warning', '该消息未被修改或没有净化记录');
-        break;
-      }
-
-      case 'extImageTag': {
-        if (mesId == null) return;
-        const tagBtn = doc.querySelector(`#chat .mes[mesid="${mesId}"] .bbi-tag-action`);
-        if (tagBtn) {
-          tagBtn.click();
-          return;
-        }
-        if (isUser) {
-          notify('info', '当前消息为用户消息，生图拓展仅支持为 AI 回复生成生图 Tag');
-        } else if (typeof host.STBaiBaiImage === 'undefined' && !doc.querySelector('.bbi-tag-action')) {
-          notify('warning', '柏宝绘（生图拓展）未加载或未启用');
-        } else {
-          notify('warning', '该楼层未找到生图 Tag 生成按钮或当前聊天已被排除');
-        }
         break;
       }
 

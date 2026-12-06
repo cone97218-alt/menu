@@ -1,8 +1,10 @@
-// Native SillyTavern Hamburger (#options) & Wand (#extensionsMenu) scanner, filter, and mirror trigger
-// Note: Hiding uses pure CSS attribute [data-stqm-native-hidden="1"] so DOM stays intact and
-// mirrored/context-menu clicks continue working seamlessly.
+// Native SillyTavern Menu Scanner, Filter & Mirror Trigger
+// Covers 3 native surfaces:
+//   1. Hamburger menu (#options)
+//   2. Wand menu (#extensionsMenu)
+//   3. Message action / "More" bar (.mes_buttons & .extraMesButtons inside .mes)
+// Hiding uses pure CSS so DOM stays intact and mirrored clicks work seamlessly.
 
-// Built-in English -> Chinese dictionary for common ST native & wand extension items
 const NATIVE_LABEL_ZH = {
   'start new chat': '开始新对话',
   'manage chat files': '管理聊天记录',
@@ -11,24 +13,39 @@ const NATIVE_LABEL_ZH = {
   'continue': '继续生成',
   'impersonate': '代写回复',
   'delete messages': '删除消息',
+  'delete message': '删除消息',
+  'edit message': '编辑消息',
+  'edit': '编辑',
+  'copy': '复制消息',
+  'copy message': '复制消息',
+  'hide': '隐藏消息',
+  'unhide': '显示消息',
+  'hide message': '隐藏消息',
+  'unhide message': '显示消息',
+  'create branch': '创建分支',
+  'branch': '创建分支',
+  'create checkpoint': '创建检查点',
+  'checkpoint': '创建检查点',
+  'narrate': '朗读消息',
+  'tts': '语音朗读',
+  'translate': '翻译',
+  'translate message': '翻译消息',
+  'translate chat': '翻译聊天',
+  'swipe': '滑动回复',
+  'prompt': '查看提示词',
   "author's note": '作者注释',
   'authors note': '作者注释',
   'cfg scale': 'CFG 缩放',
-  'toggle panels': '切换面板',
   'convert to group': '转为群聊',
   'back to parent chat': '返回父对话',
   'summarize': '聊天总结',
   'summary': '聊天总结',
-  'translate': '消息翻译',
-  'translate chat': '翻译聊天',
   'image captioning': '图片识别',
   'caption image': '图片识别',
   'generate image': '生成图片',
   'image generation': '图像生成',
   'stable diffusion': 'AI 绘图',
   'vector storage': '向量记忆',
-  'tts': '语音朗读 (TTS)',
-  'narrate': '语音朗读',
   'quick replies': '快速回复',
   'regex': '正则脚本',
   'objective': '目标追踪',
@@ -36,7 +53,7 @@ const NATIVE_LABEL_ZH = {
   'roll dice': '掷骰子',
   'attachments': '附件管理',
   'attach a file': '添加附件',
-  'data bank': '知识库 (Data Bank)',
+  'data bank': '知识库',
   'character expressions': '角色表情',
   'gallery': '画廊',
   'prompt inspector': '提示词查看器',
@@ -44,14 +61,29 @@ const NATIVE_LABEL_ZH = {
   'world info': '世界书',
   'memory': '记忆',
   'web search': '联网搜索',
-  'chromadb': '向量数据库',
   'connection profile': '连接配置',
+};
+
+const MESBAR_CLASS_ZH = {
+  mes_edit: '编辑消息',
+  mes_copy: '复制消息',
+  mes_hide: '隐藏消息',
+  mes_unhide: '显示消息',
+  mes_del: '删除消息',
+  mes_create_branch: '创建分支',
+  mes_create_bookmark: '创建检查点',
+  mes_open_bookmark: '打开检查点',
+  mes_narrate: '朗读消息',
+  mes_translate: '翻译消息',
+  mes_prompt: '查看提示词',
+  mes_sd: '生成插图',
+  mes_bookmark: '书签',
+  mes_pin: '置顶消息',
 };
 
 function translateNativeLabel(rawLabel) {
   const clean = String(rawLabel || '').trim();
   if (!clean) return '';
-  // If already contains Chinese characters, keep as-is
   if (/[\u4e00-\u9fff]/.test(clean)) return clean;
   const lower = clean.toLowerCase();
   if (NATIVE_LABEL_ZH[lower]) {
@@ -77,6 +109,27 @@ function isHiddenBySillyTavernItself(el) {
   return false;
 }
 
+function extractFaIcon(el) {
+  const iconEl = el.matches && el.matches('i[class*="fa-"]') ? el : el.querySelector('i[class*="fa-"]') || el;
+  if (!iconEl || !iconEl.classList) return 'fa-solid fa-puzzle-piece';
+  const classes = Array.from(iconEl.classList).filter(
+    (c) =>
+      c === 'fa-solid' ||
+      c === 'fa-regular' ||
+      c === 'fa-brands' ||
+      c === 'fas' ||
+      c === 'far' ||
+      c === 'fab' ||
+      (c.startsWith('fa-') && c !== 'fa-fw' && c !== 'fa-lg' && c !== 'fa-sm')
+  );
+  if (!classes.length) return 'fa-solid fa-puzzle-piece';
+  const normalized = classes.map((c) => (c === 'fas' ? 'fa-solid' : c === 'far' ? 'fa-regular' : c === 'fab' ? 'fa-brands' : c));
+  if (!normalized.some((c) => c === 'fa-solid' || c === 'fa-regular' || c === 'fa-brands')) {
+    normalized.unshift('fa-solid');
+  }
+  return normalized.join(' ');
+}
+
 function extractItemMeta(el, source, index) {
   const id = el.id ? el.id.trim() : '';
   const i18nEl = el.querySelector('[data-i18n]');
@@ -84,38 +137,12 @@ function extractItemMeta(el, source, index) {
   const rawText = (el.textContent || '').replace(/\s+/g, ' ').trim();
   const titleAttr = (el.getAttribute('title') || '').trim();
   const rawLabel = rawText || titleAttr || id || `未命名项 #${index + 1}`;
-
-  // Extract Font Awesome icon class if available
-  const iconEl = el.querySelector('i[class*="fa-"]');
-  let icon = 'fa-solid fa-puzzle-piece';
-  if (iconEl) {
-    const classes = Array.from(iconEl.classList).filter(
-      (c) =>
-        c === 'fa-solid' ||
-        c === 'fa-regular' ||
-        c === 'fa-brands' ||
-        c === 'fas' ||
-        c === 'far' ||
-        c === 'fab' ||
-        (c.startsWith('fa-') && c !== 'fa-fw' && c !== 'fa-lg' && c !== 'fa-sm')
-    );
-    if (classes.length) {
-      const normalized = classes.map((c) => (c === 'fas' ? 'fa-solid' : c === 'far' ? 'fa-regular' : c === 'fab' ? 'fa-brands' : c));
-      if (!normalized.some((c) => c === 'fa-solid' || c === 'fa-regular' || c === 'fa-brands')) {
-        normalized.unshift('fa-solid');
-      }
-      icon = normalized.join(' ');
-    }
-  }
+  const icon = extractFaIcon(el);
 
   let key = '';
-  if (id) {
-    key = `id:${id}`;
-  } else if (i18nKey) {
-    key = `i18n:${i18nKey}`;
-  } else {
-    key = `text:${rawLabel.slice(0, 60)}`;
-  }
+  if (id) key = `id:${id}`;
+  else if (i18nKey) key = `i18n:${i18nKey}`;
+  else key = `text:${rawLabel.slice(0, 60)}`;
 
   const aliases = store.get().nativeAliases || {};
   const customAlias = aliases[`${source}::${key}`];
@@ -123,7 +150,7 @@ function extractItemMeta(el, source, index) {
 
   return {
     key,
-    source, // 'hamburger' | 'wand'
+    source,
     rawLabel: rawLabel.slice(0, 48),
     label: displayLabel.slice(0, 48),
     icon,
@@ -166,6 +193,83 @@ function collectWandElements() {
   return results;
 }
 
+// Scan message action buttons (.mes_buttons & .extraMesButtons) across visible .mes blocks
+const GENERIC_MES_CLASSES = new Set([
+  'mes_button',
+  'interactable',
+  'fa-solid',
+  'fa-regular',
+  'fa-brands',
+  'fas',
+  'far',
+  'fab',
+  'fa-fw',
+  'extraMesButtonsHint',
+  'displayNone',
+  'hidden',
+]);
+
+function extractMesbarSelector(el) {
+  // Prefer specific non-FA class (e.g. mes_copy, mes_hide, mes_del, mes_create_branch, bbi-tag-action)
+  const specificClasses = Array.from(el.classList).filter(
+    (c) => c && !GENERIC_MES_CLASSES.has(c) && !c.startsWith('fa-') && !c.startsWith('stqm-')
+  );
+  if (specificClasses.length) {
+    return '.' + cssEscape(specificClasses[0]);
+  }
+  const i18n = el.getAttribute('data-i18n');
+  if (i18n) {
+    return `[data-i18n="${i18n.replace(/"/g, '\\"')}"]`;
+  }
+  const title = el.getAttribute('title');
+  if (title) {
+    return `[title="${title.replace(/"/g, '\\"')}"]`;
+  }
+  return '';
+}
+
+function scanMesbarButtons() {
+  const mesNodes = Array.from(doc.querySelectorAll('#chat .mes'));
+  // Inspect up to last 5 messages to catch both AI and user buttons
+  const sample = mesNodes.slice(-5).reverse();
+  const items = [];
+  const seen = new Set();
+  const aliases = store.get().nativeAliases || {};
+
+  for (const mesEl of sample) {
+    const btns = mesEl.querySelectorAll('.extraMesButtons > .mes_button, .extraMesButtons > button, .extraMesButtons > div, .mes_buttons > .mes_button');
+    for (const btn of btns) {
+      if (btn.classList.contains('extraMesButtonsHint')) continue;
+      if (btn.classList.contains('mes_edit_done') || btn.classList.contains('mes_edit_cancel')) continue;
+      if (btn.classList.contains('mes_edit_delete') || btn.classList.contains('mes_edit_add')) continue;
+
+      const selector = extractMesbarSelector(btn);
+      if (!selector) continue;
+      const key = `sel:${selector}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const firstSpecificClass = Array.from(btn.classList).find((c) => MESBAR_CLASS_ZH[c]);
+      const titleAttr = (btn.getAttribute('title') || btn.getAttribute('aria-label') || '').trim();
+      const textAttr = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      const rawLabel = titleAttr || textAttr || firstSpecificClass || selector.replace(/^\./, '');
+      const defaultLabel = (firstSpecificClass && MESBAR_CLASS_ZH[firstSpecificClass]) || translateNativeLabel(rawLabel);
+      const displayLabel = aliases[`mesbar::${key}`] || defaultLabel;
+
+      items.push({
+        key,
+        source: 'mesbar',
+        selector,
+        rawLabel: rawLabel.slice(0, 48),
+        label: displayLabel.slice(0, 48),
+        icon: extractFaIcon(btn),
+        isDanger: selector === '.mes_del',
+      });
+    }
+  }
+  return items;
+}
+
 function scanNativeMenus() {
   const hamburger = [];
   const wand = [];
@@ -188,7 +292,19 @@ function scanNativeMenus() {
     }
   });
 
-  return { hamburger, wand };
+  const mesbar = scanMesbarButtons();
+  return { hamburger, wand, mesbar };
+}
+
+function applyMesbarFilterStyle(hiddenMesbar) {
+  const selectors = Object.keys(hiddenMesbar || {})
+    .filter((k) => hiddenMesbar[k] && k.startsWith('sel:'))
+    .map((k) => k.slice(4));
+
+  const css = selectors.length
+    ? selectors.map((sel) => `#chat .mes ${sel} { display: none !important; }`).join('\n')
+    : '';
+  trackStyle('stqm-mesbar-filter-style', css);
 }
 
 function applyNativeMenuFilters() {
@@ -198,29 +314,46 @@ function applyNativeMenuFilters() {
   const { hamburger, wand } = scanNativeMenus();
 
   for (const item of hamburger) {
-    if (hiddenH[item.key]) {
-      item.el.setAttribute('data-stqm-native-hidden', '1');
-    } else {
-      item.el.removeAttribute('data-stqm-native-hidden');
-    }
+    if (hiddenH[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
+    else item.el.removeAttribute('data-stqm-native-hidden');
   }
 
   for (const item of wand) {
-    if (hiddenW[item.key]) {
-      item.el.setAttribute('data-stqm-native-hidden', '1');
-    } else {
-      item.el.removeAttribute('data-stqm-native-hidden');
-    }
+    if (hiddenW[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
+    else item.el.removeAttribute('data-stqm-native-hidden');
   }
+
+  applyMesbarFilterStyle(state.hiddenMesbar || {});
 }
 
 function clearNativeMenuFilters() {
   doc.querySelectorAll('[data-stqm-native-hidden="1"]').forEach((el) => {
     el.removeAttribute('data-stqm-native-hidden');
   });
+  const st = doc.getElementById('stqm-mesbar-filter-style');
+  if (st) st.remove();
 }
 
-function triggerMirroredNativeItem(mirrorItem) {
+function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
+  if (mirrorItem.source === 'mesbar') {
+    const mesEl = ctxInfo && ctxInfo.mesEl;
+    const selector = mirrorItem.selector || (mirrorItem.key?.startsWith('sel:') ? mirrorItem.key.slice(4) : '');
+    if (!mesEl || !selector) {
+      notify('warning', `请在消息上长按以使用「${mirrorItem.label || selector}」`);
+      return false;
+    }
+    let btn = null;
+    try {
+      btn = mesEl.querySelector(selector);
+    } catch {}
+    if (!btn) {
+      notify('warning', `当前楼层未找到「${mirrorItem.label || selector}」按钮`);
+      return false;
+    }
+    triggerClick(btn);
+    return true;
+  }
+
   const { hamburger, wand } = scanNativeMenus();
   const list = mirrorItem.source === 'hamburger' ? hamburger : wand;
   let target = list.find((it) => it.key === mirrorItem.key);

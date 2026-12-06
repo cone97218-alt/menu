@@ -142,31 +142,37 @@ function buildContextMenuEntries(ctxInfo) {
     }
   }
 
-  // Mirrored native menu items (from Hamburger / Wand)
+  // Mirrored native menu items (from Hamburger / Wand / Message More bar)
   const aliases = state.nativeAliases || {};
   for (const mItem of state.mirroredNativeItems || []) {
+    if (mItem.source === 'mesbar' && !hasMessage) continue;
     const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
     listEntries.push({
-      id: 'mirror_' + mItem.key,
+      id: 'mirror_' + mItem.source + '_' + mItem.key,
       label: displayLabel,
       shortLabel: displayLabel,
+      tooltip: displayLabel,
       icon: mItem.icon || 'fa-solid fa-puzzle-piece',
-      isDanger: false,
-      onClick: () => triggerMirroredNativeItem(mItem),
+      isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
+      onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
     });
   }
 
-  // User custom buttons
+  // User custom buttons (slash / recorded steps / custom JS)
   for (const cBtn of state.customButtons || []) {
+    if (cBtn.scope === 'message' && !hasMessage) continue;
     listEntries.push({
       id: cBtn.id,
       label: cBtn.label,
       shortLabel: cBtn.label,
-      icon: cBtn.icon || 'fa-solid fa-bolt',
+      tooltip: cBtn.label,
+      icon: cBtn.icon || (cBtn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
       isDanger: false,
       onClick: () => {
         if (cBtn.type === 'slash') {
           runSlashCommand(cBtn.command);
+        } else if (cBtn.type === 'js') {
+          runCustomJs(cBtn, ctxInfo);
         } else {
           runRecordedSteps(cBtn);
         }

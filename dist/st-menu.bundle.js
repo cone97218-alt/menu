@@ -1,101 +1,25 @@
-/* ST Quick Menu Bundle | Build: 7b469919fd | 2026-12-06T21:15:16.797Z */
+/* ST Quick Menu Bundle | Build: 7a0a15b78d | 2026-12-06T21:22:25.092Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "7b469919fd";
-  const BUILD_TIME = "2026-12-06T21:15:16.797Z";
+  const BUILD_HASH = "7a0a15b78d";
+  const BUILD_TIME = "2026-12-06T21:22:25.092Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
 const LOADER_SYM = Symbol.for('st-quick-menu-loader');
 const STORAGE_KEY = 'st_quick_menu_prefs_v1';
 
-// Built-in menu items catalog: ONLY features NOT present in ST's native Hamburger (#options) or Wand (#extensionsMenu).
-// Hamburger/Wand items are managed cleanly in the "原生精简" tab to guarantee zero overlap.
-// scope: 'message' (needs .mes), 'latestAi' (needs .mes.last_mes and !is_user), 'global' (works anywhere)
+// Built-in catalog: ONLY script-native features that do NOT exist in Hamburger, Wand, or Message More bar.
+// Third-party extension integrations belong in user "自定义 -> 添加 JS 代码".
 const BUILTIN_ITEMS = [
-  // Message actions & editing
+  // Quick view & swipe/generation controls
   {
-    id: 'editSegmented',
-    label: '分段编辑',
-    shortLabel: '分段',
-    icon: 'fa-solid fa-bars-staggered',
-    scope: 'message',
-    category: 'native-mes',
-  },
-  {
-    id: 'editFull',
-    label: '全文编辑',
-    shortLabel: '全文',
-    icon: 'fa-solid fa-file-pen',
-    scope: 'message',
-    category: 'native-mes',
-  },
-  {
-    id: 'copyMessage',
-    label: '复制消息',
-    shortLabel: '复制',
-    icon: 'fa-regular fa-copy',
-    scope: 'message',
-    category: 'native-mes',
-  },
-  {
-    id: 'toggleHide',
-    label: '隐藏/显示消息',
-    shortLabel: '隐藏',
-    icon: 'fa-regular fa-eye-slash',
-    scope: 'message',
-    category: 'native-mes',
-  },
-  {
-    id: 'deleteMessage',
-    label: '删除消息',
-    shortLabel: '删除',
-    icon: 'fa-regular fa-trash-can',
-    scope: 'message',
-    category: 'native-mes',
-    isDanger: true,
-  },
-  {
-    id: 'createBranch',
-    label: '创建分支',
-    shortLabel: '分支',
-    icon: 'fa-solid fa-code-branch',
-    scope: 'message',
-    category: 'native-mes',
-  },
-  {
-    id: 'createCheckpoint',
-    label: '创建检查点',
-    shortLabel: '检查点',
-    icon: 'fa-solid fa-flag',
-    scope: 'message',
-    category: 'native-mes',
-  },
-  {
-    id: 'manageMessages',
-    label: '批量管理消息',
-    shortLabel: '管理',
-    icon: 'fa-solid fa-list-check',
+    id: 'fullscreen',
+    label: '全屏模式',
+    shortLabel: '全屏',
+    icon: 'fa-solid fa-expand',
     scope: 'global',
-    category: 'native-mes',
-  },
-
-  // Generation & swipe controls (not in Hamburger)
-  {
-    id: 'startGen',
-    label: '开始生成',
-    shortLabel: '开始',
-    icon: 'fa-solid fa-play',
-    scope: 'global',
-    category: 'native-gen',
-  },
-  {
-    id: 'stopGen',
-    label: '暂停生成',
-    shortLabel: '暂停',
-    icon: 'fa-solid fa-stop',
-    scope: 'global',
-    category: 'native-gen',
+    category: 'quick',
   },
   {
     id: 'swipeLeft',
@@ -103,7 +27,7 @@ const BUILTIN_ITEMS = [
     shortLabel: '上条',
     icon: 'fa-solid fa-chevron-left',
     scope: 'latestAi',
-    category: 'native-gen',
+    category: 'quick',
   },
   {
     id: 'swipeRight',
@@ -111,68 +35,75 @@ const BUILTIN_ITEMS = [
     shortLabel: '滑动',
     icon: 'fa-solid fa-chevron-right',
     scope: 'latestAi',
-    category: 'native-gen',
+    category: 'quick',
+  },
+  {
+    id: 'startGen',
+    label: '开始生成',
+    shortLabel: '开始',
+    icon: 'fa-solid fa-play',
+    scope: 'global',
+    category: 'quick',
+  },
+  {
+    id: 'stopGen',
+    label: '暂停生成',
+    shortLabel: '暂停',
+    icon: 'fa-solid fa-stop',
+    scope: 'global',
+    category: 'quick',
   },
 
-  // View & message-bound extension shortcuts (not in Hamburger/Wand)
+  // Script-exclusive enhanced tools
   {
-    id: 'fullscreen',
-    label: '全屏模式',
-    shortLabel: '全屏',
-    icon: 'fa-solid fa-expand',
-    scope: 'global',
-    category: 'preset-ext',
-  },
-  {
-    id: 'extApi',
-    label: 'API 配置管理器',
-    shortLabel: 'API',
-    icon: 'fa-solid fa-plug',
-    scope: 'global',
-    category: 'preset-ext',
-  },
-  {
-    id: 'extPurifierDiff',
-    label: '净化前文对比',
-    shortLabel: '前文',
-    icon: 'fa-solid fa-eye',
+    id: 'editSegmented',
+    label: '分段编辑',
+    shortLabel: '分段',
+    icon: 'fa-solid fa-bars-staggered',
     scope: 'message',
-    category: 'preset-ext',
+    category: 'tools',
   },
   {
-    id: 'extImageTag',
-    label: '生成生图 Tag (柏宝绘)',
-    shortLabel: '生图',
-    icon: 'fa-solid fa-palette',
+    id: 'editFull',
+    label: '全文编辑',
+    shortLabel: '全文',
+    icon: 'fa-solid fa-file-pen',
     scope: 'message',
-    category: 'preset-ext',
+    category: 'tools',
+  },
+  {
+    id: 'manageMessages',
+    label: '批量管理消息',
+    shortLabel: '管理',
+    icon: 'fa-solid fa-list-check',
+    scope: 'global',
+    category: 'tools',
   },
 ];
 
 const BUILTIN_MAP = Object.fromEntries(BUILTIN_ITEMS.map((item) => [item.id, item]));
 
 const CATEGORY_LABELS = {
-  'native-mes': '消息操作与编辑',
-  'native-gen': '生成与回复切换',
-  'preset-ext': '视图与楼层扩展',
+  quick: '快捷视图与回复切换',
+  tools: '增强编辑与管理工具',
 };
 
 const ICON_PRESETS = [
   'fa-solid fa-bolt',
+  'fa-solid fa-code',
+  'fa-solid fa-plug',
+  'fa-solid fa-palette',
   'fa-solid fa-wand-magic-sparkles',
   'fa-solid fa-puzzle-piece',
   'fa-solid fa-terminal',
   'fa-solid fa-star',
   'fa-solid fa-bookmark',
   'fa-solid fa-book-open',
-  'fa-solid fa-image',
-  'fa-solid fa-palette',
+  'fa-solid fa-eye',
   'fa-solid fa-sliders',
   'fa-solid fa-gear',
   'fa-solid fa-magnifying-glass',
   'fa-solid fa-comment-dots',
-  'fa-solid fa-paper-plane',
-  'fa-solid fa-layer-group',
   'fa-solid fa-cube',
 ];
 
@@ -340,11 +271,12 @@ function buildDefaultState() {
     // Native menu filtering: map of native item key -> true (hidden)
     hiddenHamburger: {},
     hiddenWand: {},
+    hiddenMesbar: {},
     // Custom Chinese aliases for native menu items: map of "source::key" -> custom label
     nativeAliases: {},
-    // Native menu items mirrored into context menu: array of { key, source, label, icon }
+    // Native menu items mirrored into context menu: array of { key, source, label, icon, selector? }
     mirroredNativeItems: [],
-    // Custom buttons: array of { id, label, icon, type: 'slash'|'steps', command?, steps?: string[], onlyLastStep?: boolean, delayMs?: number }
+    // Custom buttons: array of { id, label, icon, type: 'slash'|'steps'|'js', scope?, command?, code?, steps?, onlyLastStep?, delayMs? }
     customButtons: [],
     _updatedAt: 0,
   };
@@ -369,6 +301,7 @@ const PERSIST_KEYS = [
   'customLabels',
   'hiddenHamburger',
   'hiddenWand',
+  'hiddenMesbar',
   'nativeAliases',
   'mirroredNativeItems',
   'customButtons',
@@ -382,7 +315,7 @@ function mergeWithDefaults(parsed) {
   const merged = { ...defaults };
   for (const key of PERSIST_KEYS) {
     if (parsed[key] !== undefined) {
-      if (key === 'gridItems' || key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'nativeAliases' || key === 'customLabels') {
+      if (key === 'gridItems' || key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'hiddenMesbar' || key === 'nativeAliases' || key === 'customLabels') {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
       } else if (key === 'activeBuiltinIds') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
@@ -2087,11 +2020,13 @@ function openPromptDialog({
 
 
 // ===== MODULE: native-menus.js =====
-// Native SillyTavern Hamburger (#options) & Wand (#extensionsMenu) scanner, filter, and mirror trigger
-// Note: Hiding uses pure CSS attribute [data-stqm-native-hidden="1"] so DOM stays intact and
-// mirrored/context-menu clicks continue working seamlessly.
+// Native SillyTavern Menu Scanner, Filter & Mirror Trigger
+// Covers 3 native surfaces:
+//   1. Hamburger menu (#options)
+//   2. Wand menu (#extensionsMenu)
+//   3. Message action / "More" bar (.mes_buttons & .extraMesButtons inside .mes)
+// Hiding uses pure CSS so DOM stays intact and mirrored clicks work seamlessly.
 
-// Built-in English -> Chinese dictionary for common ST native & wand extension items
 const NATIVE_LABEL_ZH = {
   'start new chat': '开始新对话',
   'manage chat files': '管理聊天记录',
@@ -2100,24 +2035,39 @@ const NATIVE_LABEL_ZH = {
   'continue': '继续生成',
   'impersonate': '代写回复',
   'delete messages': '删除消息',
+  'delete message': '删除消息',
+  'edit message': '编辑消息',
+  'edit': '编辑',
+  'copy': '复制消息',
+  'copy message': '复制消息',
+  'hide': '隐藏消息',
+  'unhide': '显示消息',
+  'hide message': '隐藏消息',
+  'unhide message': '显示消息',
+  'create branch': '创建分支',
+  'branch': '创建分支',
+  'create checkpoint': '创建检查点',
+  'checkpoint': '创建检查点',
+  'narrate': '朗读消息',
+  'tts': '语音朗读',
+  'translate': '翻译',
+  'translate message': '翻译消息',
+  'translate chat': '翻译聊天',
+  'swipe': '滑动回复',
+  'prompt': '查看提示词',
   "author's note": '作者注释',
   'authors note': '作者注释',
   'cfg scale': 'CFG 缩放',
-  'toggle panels': '切换面板',
   'convert to group': '转为群聊',
   'back to parent chat': '返回父对话',
   'summarize': '聊天总结',
   'summary': '聊天总结',
-  'translate': '消息翻译',
-  'translate chat': '翻译聊天',
   'image captioning': '图片识别',
   'caption image': '图片识别',
   'generate image': '生成图片',
   'image generation': '图像生成',
   'stable diffusion': 'AI 绘图',
   'vector storage': '向量记忆',
-  'tts': '语音朗读 (TTS)',
-  'narrate': '语音朗读',
   'quick replies': '快速回复',
   'regex': '正则脚本',
   'objective': '目标追踪',
@@ -2125,7 +2075,7 @@ const NATIVE_LABEL_ZH = {
   'roll dice': '掷骰子',
   'attachments': '附件管理',
   'attach a file': '添加附件',
-  'data bank': '知识库 (Data Bank)',
+  'data bank': '知识库',
   'character expressions': '角色表情',
   'gallery': '画廊',
   'prompt inspector': '提示词查看器',
@@ -2133,14 +2083,29 @@ const NATIVE_LABEL_ZH = {
   'world info': '世界书',
   'memory': '记忆',
   'web search': '联网搜索',
-  'chromadb': '向量数据库',
   'connection profile': '连接配置',
+};
+
+const MESBAR_CLASS_ZH = {
+  mes_edit: '编辑消息',
+  mes_copy: '复制消息',
+  mes_hide: '隐藏消息',
+  mes_unhide: '显示消息',
+  mes_del: '删除消息',
+  mes_create_branch: '创建分支',
+  mes_create_bookmark: '创建检查点',
+  mes_open_bookmark: '打开检查点',
+  mes_narrate: '朗读消息',
+  mes_translate: '翻译消息',
+  mes_prompt: '查看提示词',
+  mes_sd: '生成插图',
+  mes_bookmark: '书签',
+  mes_pin: '置顶消息',
 };
 
 function translateNativeLabel(rawLabel) {
   const clean = String(rawLabel || '').trim();
   if (!clean) return '';
-  // If already contains Chinese characters, keep as-is
   if (/[\u4e00-\u9fff]/.test(clean)) return clean;
   const lower = clean.toLowerCase();
   if (NATIVE_LABEL_ZH[lower]) {
@@ -2166,6 +2131,27 @@ function isHiddenBySillyTavernItself(el) {
   return false;
 }
 
+function extractFaIcon(el) {
+  const iconEl = el.matches && el.matches('i[class*="fa-"]') ? el : el.querySelector('i[class*="fa-"]') || el;
+  if (!iconEl || !iconEl.classList) return 'fa-solid fa-puzzle-piece';
+  const classes = Array.from(iconEl.classList).filter(
+    (c) =>
+      c === 'fa-solid' ||
+      c === 'fa-regular' ||
+      c === 'fa-brands' ||
+      c === 'fas' ||
+      c === 'far' ||
+      c === 'fab' ||
+      (c.startsWith('fa-') && c !== 'fa-fw' && c !== 'fa-lg' && c !== 'fa-sm')
+  );
+  if (!classes.length) return 'fa-solid fa-puzzle-piece';
+  const normalized = classes.map((c) => (c === 'fas' ? 'fa-solid' : c === 'far' ? 'fa-regular' : c === 'fab' ? 'fa-brands' : c));
+  if (!normalized.some((c) => c === 'fa-solid' || c === 'fa-regular' || c === 'fa-brands')) {
+    normalized.unshift('fa-solid');
+  }
+  return normalized.join(' ');
+}
+
 function extractItemMeta(el, source, index) {
   const id = el.id ? el.id.trim() : '';
   const i18nEl = el.querySelector('[data-i18n]');
@@ -2173,38 +2159,12 @@ function extractItemMeta(el, source, index) {
   const rawText = (el.textContent || '').replace(/\s+/g, ' ').trim();
   const titleAttr = (el.getAttribute('title') || '').trim();
   const rawLabel = rawText || titleAttr || id || `未命名项 #${index + 1}`;
-
-  // Extract Font Awesome icon class if available
-  const iconEl = el.querySelector('i[class*="fa-"]');
-  let icon = 'fa-solid fa-puzzle-piece';
-  if (iconEl) {
-    const classes = Array.from(iconEl.classList).filter(
-      (c) =>
-        c === 'fa-solid' ||
-        c === 'fa-regular' ||
-        c === 'fa-brands' ||
-        c === 'fas' ||
-        c === 'far' ||
-        c === 'fab' ||
-        (c.startsWith('fa-') && c !== 'fa-fw' && c !== 'fa-lg' && c !== 'fa-sm')
-    );
-    if (classes.length) {
-      const normalized = classes.map((c) => (c === 'fas' ? 'fa-solid' : c === 'far' ? 'fa-regular' : c === 'fab' ? 'fa-brands' : c));
-      if (!normalized.some((c) => c === 'fa-solid' || c === 'fa-regular' || c === 'fa-brands')) {
-        normalized.unshift('fa-solid');
-      }
-      icon = normalized.join(' ');
-    }
-  }
+  const icon = extractFaIcon(el);
 
   let key = '';
-  if (id) {
-    key = `id:${id}`;
-  } else if (i18nKey) {
-    key = `i18n:${i18nKey}`;
-  } else {
-    key = `text:${rawLabel.slice(0, 60)}`;
-  }
+  if (id) key = `id:${id}`;
+  else if (i18nKey) key = `i18n:${i18nKey}`;
+  else key = `text:${rawLabel.slice(0, 60)}`;
 
   const aliases = store.get().nativeAliases || {};
   const customAlias = aliases[`${source}::${key}`];
@@ -2212,7 +2172,7 @@ function extractItemMeta(el, source, index) {
 
   return {
     key,
-    source, // 'hamburger' | 'wand'
+    source,
     rawLabel: rawLabel.slice(0, 48),
     label: displayLabel.slice(0, 48),
     icon,
@@ -2255,6 +2215,83 @@ function collectWandElements() {
   return results;
 }
 
+// Scan message action buttons (.mes_buttons & .extraMesButtons) across visible .mes blocks
+const GENERIC_MES_CLASSES = new Set([
+  'mes_button',
+  'interactable',
+  'fa-solid',
+  'fa-regular',
+  'fa-brands',
+  'fas',
+  'far',
+  'fab',
+  'fa-fw',
+  'extraMesButtonsHint',
+  'displayNone',
+  'hidden',
+]);
+
+function extractMesbarSelector(el) {
+  // Prefer specific non-FA class (e.g. mes_copy, mes_hide, mes_del, mes_create_branch, bbi-tag-action)
+  const specificClasses = Array.from(el.classList).filter(
+    (c) => c && !GENERIC_MES_CLASSES.has(c) && !c.startsWith('fa-') && !c.startsWith('stqm-')
+  );
+  if (specificClasses.length) {
+    return '.' + cssEscape(specificClasses[0]);
+  }
+  const i18n = el.getAttribute('data-i18n');
+  if (i18n) {
+    return `[data-i18n="${i18n.replace(/"/g, '\\"')}"]`;
+  }
+  const title = el.getAttribute('title');
+  if (title) {
+    return `[title="${title.replace(/"/g, '\\"')}"]`;
+  }
+  return '';
+}
+
+function scanMesbarButtons() {
+  const mesNodes = Array.from(doc.querySelectorAll('#chat .mes'));
+  // Inspect up to last 5 messages to catch both AI and user buttons
+  const sample = mesNodes.slice(-5).reverse();
+  const items = [];
+  const seen = new Set();
+  const aliases = store.get().nativeAliases || {};
+
+  for (const mesEl of sample) {
+    const btns = mesEl.querySelectorAll('.extraMesButtons > .mes_button, .extraMesButtons > button, .extraMesButtons > div, .mes_buttons > .mes_button');
+    for (const btn of btns) {
+      if (btn.classList.contains('extraMesButtonsHint')) continue;
+      if (btn.classList.contains('mes_edit_done') || btn.classList.contains('mes_edit_cancel')) continue;
+      if (btn.classList.contains('mes_edit_delete') || btn.classList.contains('mes_edit_add')) continue;
+
+      const selector = extractMesbarSelector(btn);
+      if (!selector) continue;
+      const key = `sel:${selector}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const firstSpecificClass = Array.from(btn.classList).find((c) => MESBAR_CLASS_ZH[c]);
+      const titleAttr = (btn.getAttribute('title') || btn.getAttribute('aria-label') || '').trim();
+      const textAttr = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      const rawLabel = titleAttr || textAttr || firstSpecificClass || selector.replace(/^\./, '');
+      const defaultLabel = (firstSpecificClass && MESBAR_CLASS_ZH[firstSpecificClass]) || translateNativeLabel(rawLabel);
+      const displayLabel = aliases[`mesbar::${key}`] || defaultLabel;
+
+      items.push({
+        key,
+        source: 'mesbar',
+        selector,
+        rawLabel: rawLabel.slice(0, 48),
+        label: displayLabel.slice(0, 48),
+        icon: extractFaIcon(btn),
+        isDanger: selector === '.mes_del',
+      });
+    }
+  }
+  return items;
+}
+
 function scanNativeMenus() {
   const hamburger = [];
   const wand = [];
@@ -2277,7 +2314,19 @@ function scanNativeMenus() {
     }
   });
 
-  return { hamburger, wand };
+  const mesbar = scanMesbarButtons();
+  return { hamburger, wand, mesbar };
+}
+
+function applyMesbarFilterStyle(hiddenMesbar) {
+  const selectors = Object.keys(hiddenMesbar || {})
+    .filter((k) => hiddenMesbar[k] && k.startsWith('sel:'))
+    .map((k) => k.slice(4));
+
+  const css = selectors.length
+    ? selectors.map((sel) => `#chat .mes ${sel} { display: none !important; }`).join('\n')
+    : '';
+  trackStyle('stqm-mesbar-filter-style', css);
 }
 
 function applyNativeMenuFilters() {
@@ -2287,29 +2336,46 @@ function applyNativeMenuFilters() {
   const { hamburger, wand } = scanNativeMenus();
 
   for (const item of hamburger) {
-    if (hiddenH[item.key]) {
-      item.el.setAttribute('data-stqm-native-hidden', '1');
-    } else {
-      item.el.removeAttribute('data-stqm-native-hidden');
-    }
+    if (hiddenH[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
+    else item.el.removeAttribute('data-stqm-native-hidden');
   }
 
   for (const item of wand) {
-    if (hiddenW[item.key]) {
-      item.el.setAttribute('data-stqm-native-hidden', '1');
-    } else {
-      item.el.removeAttribute('data-stqm-native-hidden');
-    }
+    if (hiddenW[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
+    else item.el.removeAttribute('data-stqm-native-hidden');
   }
+
+  applyMesbarFilterStyle(state.hiddenMesbar || {});
 }
 
 function clearNativeMenuFilters() {
   doc.querySelectorAll('[data-stqm-native-hidden="1"]').forEach((el) => {
     el.removeAttribute('data-stqm-native-hidden');
   });
+  const st = doc.getElementById('stqm-mesbar-filter-style');
+  if (st) st.remove();
 }
 
-function triggerMirroredNativeItem(mirrorItem) {
+function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
+  if (mirrorItem.source === 'mesbar') {
+    const mesEl = ctxInfo && ctxInfo.mesEl;
+    const selector = mirrorItem.selector || (mirrorItem.key?.startsWith('sel:') ? mirrorItem.key.slice(4) : '');
+    if (!mesEl || !selector) {
+      notify('warning', `请在消息上长按以使用「${mirrorItem.label || selector}」`);
+      return false;
+    }
+    let btn = null;
+    try {
+      btn = mesEl.querySelector(selector);
+    } catch {}
+    if (!btn) {
+      notify('warning', `当前楼层未找到「${mirrorItem.label || selector}」按钮`);
+      return false;
+    }
+    triggerClick(btn);
+    return true;
+  }
+
   const { hamburger, wand } = scanNativeMenus();
   const list = mirrorItem.source === 'hamburger' ? hamburger : wand;
   let target = list.find((it) => it.key === mirrorItem.key);
@@ -3458,7 +3524,7 @@ function startClickRecorder(onSaved) {
 
 
 // ===== MODULE: actions.js =====
-// Action handlers for ST native features, preset extensions, mirrored items, and custom buttons
+// Action handlers for script-exclusive built-ins, slash commands, recorded click steps, and custom JS snippets
 
 function applyFullscreenMode(enabled, hideSendForm) {
   if (enabled) {
@@ -3514,7 +3580,7 @@ async function runRecordedSteps(btn) {
     let el = null;
     try {
       el = doc.querySelector(selector);
-    } catch (err) {
+    } catch {
       notify('error', `无效的选择器: ${selector}`);
       return;
     }
@@ -3529,50 +3595,34 @@ async function runRecordedSteps(btn) {
   }
 }
 
-async function copyTextToClipboard(text) {
+async function runCustomJs(btn, ctxInfo) {
+  const code = String(btn.code || '').trim();
+  if (!code) {
+    notify('warning', `自定义 JS 按钮「${btn.label}」代码为空`);
+    return;
+  }
+  const { mesId = null, mesEl = null, isUser = false } = ctxInfo || {};
   try {
-    if (host.navigator && host.navigator.clipboard && host.navigator.clipboard.writeText) {
-      await host.navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {}
-  try {
-    const ta = doc.createElement('textarea');
-    ta.value = text;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
-    doc.body.appendChild(ta);
-    ta.select();
-    doc.execCommand('copy');
-    ta.remove();
-    return true;
-  } catch {
-    return false;
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    const fn = new AsyncFunction('host', 'doc', 'mesId', 'mesEl', 'isUser', 'notify', 'getContext', code);
+    await fn(host, doc, mesId, mesEl, isUser, notify, getSTContext);
+  } catch (err) {
+    console.error('[ST-Menu] Custom JS error:', btn.label, err);
+    notify('error', `「${btn.label}」执行出错: ${err?.message || String(err)}`);
   }
 }
 
 async function executeBuiltinAction(actionId, ctxInfo) {
-  const { mesId, mesEl, isUser, clickedTextSnippet } = ctxInfo || {};
+  const { mesId, clickedTextSnippet } = ctxInfo || {};
   const stCtx = getSTContext();
 
   try {
     switch (actionId) {
-      case 'startGen': {
-        const sendBtn = doc.getElementById('send_but');
-        if (sendBtn) {
-          triggerClick(sendBtn);
-        } else if (stCtx && typeof stCtx.generate === 'function') {
-          await stCtx.generate();
-        }
-        break;
-      }
-
-      case 'stopGen': {
-        const stopBtn = doc.getElementById('mes_stop');
-        if (stopBtn) {
-          triggerClick(stopBtn);
-        } else if (stCtx && typeof stCtx.stopGeneration === 'function') {
-          stCtx.stopGeneration();
-        }
+      case 'fullscreen': {
+        const cur = store.get();
+        const next = !cur.fullscreenEnabled;
+        store.update({ fullscreenEnabled: next });
+        applyFullscreenMode(next, cur.fullscreenHideSendForm);
         break;
       }
 
@@ -3590,6 +3640,20 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
+      case 'startGen': {
+        const sendBtn = doc.getElementById('send_but');
+        if (sendBtn) triggerClick(sendBtn);
+        else if (stCtx && typeof stCtx.generate === 'function') await stCtx.generate();
+        break;
+      }
+
+      case 'stopGen': {
+        const stopBtn = doc.getElementById('mes_stop');
+        if (stopBtn) triggerClick(stopBtn);
+        else if (stCtx && typeof stCtx.stopGeneration === 'function') stCtx.stopGeneration();
+        break;
+      }
+
       case 'editSegmented': {
         if (mesId == null) return;
         openEnhancedEditor(mesId, { mode: 'segmented', clickedTextSnippet });
@@ -3602,126 +3666,8 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'copyMessage': {
-        if (mesId == null || !stCtx?.chat?.[mesId]) return;
-        const ok = await copyTextToClipboard(stCtx.chat[mesId].mes || '');
-        if (ok) notify('success', `已复制第 #${mesId} 楼消息`);
-        else notify('error', '复制失败，请检查剪贴板权限');
-        break;
-      }
-
-      case 'toggleHide': {
-        if (mesId == null || !stCtx?.chat?.[mesId]) return;
-        const msg = stCtx.chat[mesId];
-        const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
-        try {
-          const chatsMod = await importST('/scripts/chats.js');
-          if (chatsMod && typeof chatsMod.hideChatMessageRange === 'function') {
-            await chatsMod.hideChatMessageRange(mesId, mesId, isHidden);
-            notify('success', isHidden ? `已显示第 #${mesId} 楼` : `已隐藏第 #${mesId} 楼`);
-            return;
-          }
-        } catch {}
-        // Fallback: click native hide button inside message
-        const hideBtn = mesEl?.querySelector('.mes_hide, .mes_unhide');
-        if (hideBtn) triggerClick(hideBtn);
-        else await runSlashCommand(isHidden ? `/unhide ${mesId}` : `/hide ${mesId}`);
-        break;
-      }
-
-      case 'deleteMessage': {
-        if (mesId == null || !stCtx?.chat?.[mesId]) return;
-        const confirmed = await openConfirmDialog({
-          title: '删除消息',
-          message: `确定要永久删除第 #${mesId} 楼消息吗？此操作无法撤销。`,
-          confirmText: '确认删除',
-          cancelText: '取消',
-          danger: true,
-        });
-        if (!confirmed) return;
-        if (typeof stCtx.deleteMessage === 'function') {
-          await stCtx.deleteMessage(mesId, undefined, false);
-        } else {
-          await deleteMessagesBatch([mesId]);
-        }
-        notify('success', `已删除第 #${mesId} 楼消息`);
-        break;
-      }
-
-      case 'createBranch': {
-        if (mesId == null) return;
-        const branchBtn = mesEl?.querySelector('.mes_create_branch');
-        if (branchBtn) {
-          triggerClick(branchBtn);
-          return;
-        }
-        try {
-          const bm = await importST('/scripts/bookmarks.js');
-          if (bm && typeof bm.branchChat === 'function') {
-            await bm.branchChat(mesId);
-            return;
-          }
-        } catch {}
-        await runSlashCommand(`/branch-create ${mesId}`);
-        break;
-      }
-
-      case 'createCheckpoint': {
-        if (mesId == null) return;
-        const cpBtn = mesEl?.querySelector('.mes_create_bookmark');
-        if (cpBtn) {
-          triggerClick(cpBtn);
-          return;
-        }
-        await runSlashCommand(`/checkpoint-create ${mesId}`);
-        break;
-      }
-
       case 'manageMessages': {
         openMessageManagerModal(mesId);
-        break;
-      }
-
-      case 'fullscreen': {
-        const cur = store.get();
-        const next = !cur.fullscreenEnabled;
-        store.update({ fullscreenEnabled: next });
-        applyFullscreenMode(next, cur.fullscreenHideSendForm);
-        break;
-      }
-
-      // === Built-in 3rd-party Extension Presets ===
-      case 'extApi': {
-        if (host.ApiConfigManager && typeof host.ApiConfigManager.show === 'function') {
-          host.ApiConfigManager.show();
-        } else {
-          notify('warning', 'API 配置管理器扩展未加载或未启用');
-        }
-        break;
-      }
-
-      case 'extPurifierDiff': {
-        if (mesId == null) return;
-        const diffBtn = doc.querySelector(`.blai-diff-btn[data-index="${mesId}"], .bl-diff-btn[data-index="${mesId}"]`);
-        if (diffBtn) triggerClick(diffBtn);
-        else notify('warning', '该消息未被修改或没有净化记录');
-        break;
-      }
-
-      case 'extImageTag': {
-        if (mesId == null) return;
-        const tagBtn = doc.querySelector(`#chat .mes[mesid="${mesId}"] .bbi-tag-action`);
-        if (tagBtn) {
-          tagBtn.click();
-          return;
-        }
-        if (isUser) {
-          notify('info', '当前消息为用户消息，生图拓展仅支持为 AI 回复生成生图 Tag');
-        } else if (typeof host.STBaiBaiImage === 'undefined' && !doc.querySelector('.bbi-tag-action')) {
-          notify('warning', '柏宝绘（生图拓展）未加载或未启用');
-        } else {
-          notify('warning', '该楼层未找到生图 Tag 生成按钮或当前聊天已被排除');
-        }
         break;
       }
 
@@ -3880,31 +3826,37 @@ function buildContextMenuEntries(ctxInfo) {
     }
   }
 
-  // Mirrored native menu items (from Hamburger / Wand)
+  // Mirrored native menu items (from Hamburger / Wand / Message More bar)
   const aliases = state.nativeAliases || {};
   for (const mItem of state.mirroredNativeItems || []) {
+    if (mItem.source === 'mesbar' && !hasMessage) continue;
     const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
     listEntries.push({
-      id: 'mirror_' + mItem.key,
+      id: 'mirror_' + mItem.source + '_' + mItem.key,
       label: displayLabel,
       shortLabel: displayLabel,
+      tooltip: displayLabel,
       icon: mItem.icon || 'fa-solid fa-puzzle-piece',
-      isDanger: false,
-      onClick: () => triggerMirroredNativeItem(mItem),
+      isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
+      onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
     });
   }
 
-  // User custom buttons
+  // User custom buttons (slash / recorded steps / custom JS)
   for (const cBtn of state.customButtons || []) {
+    if (cBtn.scope === 'message' && !hasMessage) continue;
     listEntries.push({
       id: cBtn.id,
       label: cBtn.label,
       shortLabel: cBtn.label,
-      icon: cBtn.icon || 'fa-solid fa-bolt',
+      tooltip: cBtn.label,
+      icon: cBtn.icon || (cBtn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
       isDanger: false,
       onClick: () => {
         if (cBtn.type === 'slash') {
           runSlashCommand(cBtn.command);
+        } else if (cBtn.type === 'js') {
+          runCustomJs(cBtn, ctxInfo);
         } else {
           runRecordedSteps(cBtn);
         }
@@ -4496,7 +4448,7 @@ function mountSettingsDrawer() {
     overlay.id = 'stqm-catalog-overlay';
     overlay.className = 'stqm-modal-overlay';
 
-    const cats = ['native-mes', 'native-gen', 'preset-ext'];
+    const cats = ['quick', 'tools'];
     const buildGroupsHtml = () => {
       const activeSet = new Set(store.get().activeBuiltinIds || []);
       return cats
@@ -4748,14 +4700,32 @@ function mountSettingsDrawer() {
     populateItemRows();
   }
 
-  // === Tab 3: Native Hamburger & Wand Menu Customizer (in-place toggles, zero scroll jump) ===
+  // === Tab 3: Native Hamburger, Wand & Message Bar Customizer (in-place toggles, zero scroll jump) ===
   function renderNativeTab() {
     const s = store.get();
-    const { hamburger, wand } = scanNativeMenus();
+    const { hamburger, wand, mesbar } = scanNativeMenus();
     const mirroredSet = new Set((s.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
 
+    const getHiddenMap = (curState, source) => {
+      if (source === 'hamburger') return curState.hiddenHamburger || {};
+      if (source === 'wand') return curState.hiddenWand || {};
+      return curState.hiddenMesbar || {};
+    };
+
+    const getStoreMapKey = (source) => {
+      if (source === 'hamburger') return 'hiddenHamburger';
+      if (source === 'wand') return 'hiddenWand';
+      return 'hiddenMesbar';
+    };
+
+    const getListBySource = (source) => {
+      if (source === 'hamburger') return hamburger;
+      if (source === 'wand') return wand;
+      return mesbar;
+    };
+
     const buildGroupHtml = (title, icon, source, items) => {
-      const hiddenMap = source === 'hamburger' ? s.hiddenHamburger : s.hiddenWand;
+      const hiddenMap = getHiddenMap(s, source);
       const hiddenCount = items.filter((it) => hiddenMap[it.key]).length;
       const rows = items.length
         ? items
@@ -4763,7 +4733,7 @@ function mountSettingsDrawer() {
               const showInNative = !hiddenMap[it.key];
               const inContext = mirroredSet.has(`${source}::${it.key}`);
               return `
-                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}">
+                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}" data-selector="${escapeHtml(it.selector || '')}" data-danger="${it.isDanger ? '1' : ''}">
                   <div class="stqm-native-label" title="${escapeHtml(it.rawLabel)}">
                     <i class="${escapeHtml(it.icon)}"></i>
                     <span class="stqm-nat-text">${escapeHtml(it.label)}</span>
@@ -4772,7 +4742,7 @@ function mountSettingsDrawer() {
                     <button type="button" class="stqm-icon-btn stqm-nat-rename" title="自定义中文备注名">
                       <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生菜单中显示">
+                    <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生界面中显示">
                       ${showInNative ? '显示' : '已隐藏'}
                     </button>
                     <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="同步到长按菜单（与原生显隐互不影响）">
@@ -4783,7 +4753,7 @@ function mountSettingsDrawer() {
               `;
             })
             .join('')
-        : '<div class="stqm-empty-hint">未检测到条目</div>';
+        : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : '未检测到条目'}</div>`;
 
       return `
         <div class="stqm-card stqm-card-tight" data-native-group="${source}">
@@ -4805,10 +4775,11 @@ function mountSettingsDrawer() {
     contentEl.innerHTML = `
       <div class="stqm-hint-bar">
         <span>原生菜单显隐与长按菜单<b>互不干扰</b>；隐藏后依然可在长按菜单中触发。</span>
-        <button type="button" class="stqm-icon-btn stqm-nat-rescan" title="重新扫描汉堡与魔法棒菜单">
+        <button type="button" class="stqm-icon-btn stqm-nat-rescan" title="重新扫描所有原生菜单">
           <i class="fa-solid fa-arrows-rotate"></i>
         </button>
       </div>
+      ${buildGroupHtml('消息更多操作栏', 'fa-solid fa-ellipsis', 'mesbar', mesbar)}
       ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}
       ${buildGroupHtml('魔法棒菜单', 'fa-solid fa-wand-magic-sparkles', 'wand', wand)}
     `;
@@ -4817,8 +4788,8 @@ function mountSettingsDrawer() {
       const groupEl = contentEl.querySelector(`[data-native-group="${source}"]`);
       if (!groupEl) return;
       const cur = store.get();
-      const hiddenMap = source === 'hamburger' ? cur.hiddenHamburger : cur.hiddenWand;
-      const list = source === 'hamburger' ? hamburger : wand;
+      const hiddenMap = getHiddenMap(cur, source);
+      const list = getListBySource(source);
       const hiddenCount = list.filter((it) => hiddenMap[it.key]).length;
       const statEl = groupEl.querySelector('.stqm-group-stat');
       if (statEl) statEl.textContent = `${list.length}项 · 隐藏${hiddenCount}`;
@@ -4827,20 +4798,19 @@ function mountSettingsDrawer() {
     contentEl.querySelector('.stqm-nat-rescan').addEventListener('click', () => {
       applyNativeMenuFilters();
       renderNativeTab();
-      notify('info', '已重新扫描汉堡与魔法棒菜单');
+      notify('info', '已重新扫描消息栏、汉堡与魔法棒菜单');
     });
 
     contentEl.querySelectorAll('button[data-bulk]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const [source, action] = btn.dataset.bulk.split(':');
-        const list = source === 'hamburger' ? hamburger : wand;
+        const list = getListBySource(source);
         const nextHidden = {};
         if (action === 'hideAll') {
           list.forEach((it) => { nextHidden[it.key] = true; });
         }
-        store.update(source === 'hamburger' ? { hiddenHamburger: nextHidden } : { hiddenWand: nextHidden });
+        store.update({ [getStoreMapKey(source)]: nextHidden });
         applyNativeMenuFilters();
-        // In-place update all vis buttons in this group
         const groupEl = contentEl.querySelector(`[data-native-group="${source}"]`);
         groupEl?.querySelectorAll('.stqm-nat-vis').forEach((vBtn) => {
           const show = action !== 'hideAll';
@@ -4856,12 +4826,14 @@ function mountSettingsDrawer() {
       const key = row.dataset.key;
       const label = row.dataset.label;
       const icon = row.dataset.icon;
+      const selector = row.dataset.selector || '';
+      const isDanger = row.dataset.danger === '1';
 
       const visBtn = row.querySelector('.stqm-nat-vis');
       visBtn.addEventListener('click', () => {
         const cur = store.get();
-        const mapKey = source === 'hamburger' ? 'hiddenHamburger' : 'hiddenWand';
-        const nextMap = { ...cur[mapKey] };
+        const mapKey = getStoreMapKey(source);
+        const nextMap = { ...(cur[mapKey] || {}) };
         const willShow = !!nextMap[key];
         if (willShow) delete nextMap[key];
         else nextMap[key] = true;
@@ -4879,8 +4851,11 @@ function mountSettingsDrawer() {
         const idx = list.findIndex((m) => m.source === source && m.key === key);
         const nowIn = idx < 0;
         const latestLabel = row.dataset.label || label;
-        if (nowIn) list.push({ source, key, label: latestLabel, icon });
-        else list.splice(idx, 1);
+        if (nowIn) {
+          list.push({ source, key, label: latestLabel, icon, selector, isDanger });
+        } else {
+          list.splice(idx, 1);
+        }
         store.update({ mirroredNativeItems: list });
         mirrorBtn.classList.toggle('is-active', nowIn);
         mirrorBtn.textContent = nowIn ? '在长按中' : '+长按';
@@ -4910,62 +4885,196 @@ function mountSettingsDrawer() {
     });
   }
 
-  // === Tab 4: Custom Buttons & Multi-step Click Recorder ===
+  // === Custom JS Button Modal ===
+  function openCustomJsModal(existingBtn, onSaved) {
+    const old = doc.getElementById('stqm-js-modal-overlay');
+    if (old) old.remove();
+
+    const isEdit = Boolean(existingBtn);
+    const overlay = doc.createElement('div');
+    overlay.id = 'stqm-js-modal-overlay';
+    overlay.className = 'stqm-modal-overlay';
+    overlay.innerHTML = `
+      <div class="stqm-panel stqm-catalog-panel" role="dialog" aria-modal="true">
+        <div class="stqm-panel-header">
+          <div class="stqm-panel-title">
+            <i class="fa-solid fa-code"></i>
+            <span>${isEdit ? '编辑 JS 快捷按钮' : '添加自定义 JS 按钮'}</span>
+          </div>
+          <button type="button" class="stqm-icon-btn stqm-js-close" aria-label="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="stqm-cat-body" style="gap:10px;">
+          <div class="stqm-field-row">
+            <span class="stqm-row-label">按钮名称</span>
+            <input type="text" class="stqm-input stqm-js-name" style="max-width:220px;" placeholder="例如：API / 生图" />
+          </div>
+          <div class="stqm-field-row">
+            <span class="stqm-row-label">显示范围</span>
+            <select class="stqm-select stqm-select-compact stqm-js-scope">
+              <option value="global">全局可用（空白处也显示）</option>
+              <option value="message">仅长按某条消息时显示</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <span class="stqm-row-desc">可用变量：<code>host</code>、<code>doc</code>、<code>mesId</code>、<code>mesEl</code>、<code>isUser</code>、<code>notify</code>、<code>getContext()</code></span>
+            <textarea class="stqm-textarea stqm-js-code" rows="8" placeholder="在此粘贴 JS 代码..."></textarea>
+          </div>
+        </div>
+        <div class="stqm-panel-footer" style="justify-content:flex-end;">
+          <button type="button" class="stqm-btn stqm-btn-ghost stqm-js-cancel">取消</button>
+          <button type="button" class="stqm-btn stqm-btn-primary stqm-js-save">保存</button>
+        </div>
+      </div>
+    `;
+
+    const nameInp = overlay.querySelector('.stqm-js-name');
+    const scopeSel = overlay.querySelector('.stqm-js-scope');
+    const codeTa = overlay.querySelector('.stqm-js-code');
+    if (existingBtn) {
+      nameInp.value = existingBtn.label || '';
+      scopeSel.value = existingBtn.scope || 'global';
+      codeTa.value = existingBtn.code || '';
+    }
+
+    const close = () => {
+      doc.removeEventListener('keydown', onKey, true);
+      overlay.classList.remove('is-open');
+      setTimeout(() => overlay.remove(), 140);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    };
+
+    overlay.querySelector('.stqm-js-save').addEventListener('click', () => {
+      const label = nameInp.value.trim();
+      const code = codeTa.value.trim();
+      if (!label) { notify('warning', '请填写按钮名称'); return; }
+      if (!code) { notify('warning', '请粘贴 JS 代码'); return; }
+
+      const cur = store.get();
+      if (isEdit) {
+        const next = cur.customButtons.map((b) =>
+          b.id === existingBtn.id ? { ...b, label, scope: scopeSel.value, code } : b
+        );
+        store.update({ customButtons: next });
+      } else {
+        store.update({
+          customButtons: [
+            ...cur.customButtons,
+            {
+              id: 'custom_' + Date.now().toString(36),
+              label,
+              icon: 'fa-solid fa-code',
+              type: 'js',
+              scope: scopeSel.value,
+              code,
+            },
+          ],
+        });
+      }
+      close();
+      notify('success', isEdit ? `已更新「${label}」` : `已添加 JS 按钮「${label}」`);
+      if (typeof onSaved === 'function') onSaved();
+    });
+
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('.stqm-js-close').addEventListener('click', close);
+    overlay.querySelector('.stqm-js-cancel').addEventListener('click', close);
+    doc.addEventListener('keydown', onKey, true);
+
+    doc.body.appendChild(overlay);
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+    setTimeout(() => nameInp.focus(), 30);
+  }
+
+  // === Tab 4: Custom Buttons (JS code, Click Recorder, Slash Command) ===
   function renderCustomTab() {
     const s = store.get();
     const btns = s.customButtons || [];
 
     const listHtml = btns.length
       ? btns
-          .map(
-            (b) => `
-          <div class="stqm-custom-row" data-cid="${escapeHtml(b.id)}">
-            <div class="stqm-custom-head">
-              <div class="stqm-custom-info">
-                <button type="button" class="stqm-icon-badge" data-cop="icon" title="点击切换图标">
-                  <i class="${escapeHtml(b.icon || 'fa-solid fa-bolt')}"></i>
-                </button>
-                <div class="stqm-custom-titles">
-                  <strong>${escapeHtml(b.label)}</strong>
-                  <span class="stqm-mini-tag">${b.type === 'slash' ? '斜杠命令' : b.onlyLastStep ? '直达末步' : `${(b.steps || []).length}步录制`}</span>
+          .map((b) => {
+            const typeTag =
+              b.type === 'js'
+                ? b.scope === 'message'
+                  ? 'JS·消息'
+                  : 'JS·全局'
+                : b.type === 'slash'
+                  ? '斜杠命令'
+                  : b.onlyLastStep
+                    ? '直达末步'
+                    : `${(b.steps || []).length}步录制`;
+            const detail =
+              b.type === 'js'
+                ? (b.code || '').replace(/\s+/g, ' ').slice(0, 80)
+                : b.type === 'slash'
+                  ? b.command || ''
+                  : (b.steps || []).join(' -> ');
+            return `
+              <div class="stqm-custom-row" data-cid="${escapeHtml(b.id)}">
+                <div class="stqm-custom-head">
+                  <div class="stqm-custom-info">
+                    <button type="button" class="stqm-icon-badge" data-cop="icon" title="点击切换图标">
+                      <i class="${escapeHtml(b.icon || 'fa-solid fa-bolt')}"></i>
+                    </button>
+                    <div class="stqm-custom-titles">
+                      <strong>${escapeHtml(b.label)}</strong>
+                      <span class="stqm-mini-tag">${typeTag}</span>
+                    </div>
+                  </div>
+                  <div class="stqm-custom-ops">
+                    <button type="button" class="stqm-icon-btn" data-cop="test" title="测试执行"><i class="fa-solid fa-play"></i></button>
+                    <button type="button" class="stqm-icon-btn" data-cop="edit" title="${b.type === 'js' ? '编辑代码' : '改名'}"><i class="fa-solid fa-pen"></i></button>
+                    ${
+                      b.type === 'steps' && (b.steps || []).length > 1
+                        ? `<button type="button" class="stqm-icon-btn" data-cop="toggleMode" title="切换直达末步 / 完整路径"><i class="fa-solid fa-route"></i></button>`
+                        : ''
+                    }
+                    <button type="button" class="stqm-icon-btn is-danger" data-cop="delete" title="删除"><i class="fa-regular fa-trash-can"></i></button>
+                  </div>
+                </div>
+                <div class="stqm-custom-detail">
+                  <code>${escapeHtml(detail)}</code>
                 </div>
               </div>
-              <div class="stqm-custom-ops">
-                <button type="button" class="stqm-icon-btn" data-cop="test" title="测试执行"><i class="fa-solid fa-play"></i></button>
-                <button type="button" class="stqm-icon-btn" data-cop="rename" title="改名"><i class="fa-solid fa-pen"></i></button>
-                ${
-                  b.type === 'steps' && (b.steps || []).length > 1
-                    ? `<button type="button" class="stqm-icon-btn" data-cop="toggleMode" title="切换直达末步 / 完整路径"><i class="fa-solid fa-route"></i></button>`
-                    : ''
-                }
-                <button type="button" class="stqm-icon-btn is-danger" data-cop="delete" title="删除"><i class="fa-regular fa-trash-can"></i></button>
-              </div>
-            </div>
-            <div class="stqm-custom-detail">
-              <code>${escapeHtml(b.type === 'slash' ? (b.command || '') : (b.steps || []).join(' -> '))}</code>
-            </div>
-          </div>
-        `
-          )
+            `;
+          })
           .join('')
-      : '<div class="stqm-empty-hint">暂无自定义按钮。点上方「录制页面按钮」可轻松绑定藏在深层抽屉里的扩展。</div>';
+      : '<div class="stqm-empty-hint">暂无自定义按钮。可粘贴外部扩展联动 JS 代码、录制深层页面按钮，或绑定斜杠命令。</div>';
 
     contentEl.innerHTML = `
       <div class="stqm-card stqm-card-tight">
-        <div class="stqm-custom-add-bar">
-          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary stqm-act-record" style="flex:1;">
-            <i class="fa-solid fa-record-vinyl"></i> 录制页面按钮
+        <div class="stqm-custom-add-bar" style="flex-wrap:wrap;">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary stqm-act-add-js" style="flex:1;">
+            <i class="fa-solid fa-code"></i> 添加 JS 代码
+          </button>
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-act-record" style="flex:1;">
+            <i class="fa-solid fa-record-vinyl"></i> 录制按钮
           </button>
           <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-act-add-slash" style="flex:1;">
-            <i class="fa-solid fa-terminal"></i> 添加斜杠命令
+            <i class="fa-solid fa-terminal"></i> 斜杠命令
           </button>
         </div>
-        <div class="stqm-row-desc" style="margin-bottom:8px;">
-          开启录制后正常依次点开抽屉并点击目标按钮，再点顶部“完成”即可保存。点击左侧图标可循环切换图标。
+        <div class="stqm-row-desc" style="margin-bottom:6px;">
+          外部扩展联动推荐使用「添加 JS 代码」；点击按钮左侧图标可循环切换图标。
         </div>
         <div class="stqm-custom-list">${listHtml}</div>
       </div>
     `;
+
+    contentEl.querySelector('.stqm-act-add-js').addEventListener('click', () => {
+      openCustomJsModal(null, () => {
+        if (activeTab === 'custom') renderCustomTab();
+      });
+    });
 
     contentEl.querySelector('.stqm-act-record').addEventListener('click', () => {
       startClickRecorder(() => {
@@ -5015,6 +5124,7 @@ function mountSettingsDrawer() {
       const op = btn.dataset.cop;
       if (op === 'test') {
         if (target.type === 'slash') await runSlashCommand(target.command);
+        else if (target.type === 'js') await runCustomJs(target, {});
         else await runRecordedSteps(target);
       } else if (op === 'icon') {
         const curIdx = ICON_PRESETS.indexOf(target.icon);
@@ -5023,16 +5133,22 @@ function mountSettingsDrawer() {
         store.update({ customButtons: next });
         const iEl = btn.querySelector('i');
         if (iEl) iEl.className = nextIcon;
-      } else if (op === 'rename') {
-        const nextName = await openPromptDialog({
-          title: '重命名快捷按钮',
-          defaultValue: target.label,
-          placeholder: '按钮名称',
-        });
-        if (nextName && nextName.trim()) {
-          const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, label: nextName.trim() } : x));
-          store.update({ customButtons: next });
-          renderCustomTab();
+      } else if (op === 'edit') {
+        if (target.type === 'js') {
+          openCustomJsModal(target, () => {
+            if (activeTab === 'custom') renderCustomTab();
+          });
+        } else {
+          const nextName = await openPromptDialog({
+            title: '重命名快捷按钮',
+            defaultValue: target.label,
+            placeholder: '按钮名称',
+          });
+          if (nextName && nextName.trim()) {
+            const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, label: nextName.trim() } : x));
+            store.update({ customButtons: next });
+            renderCustomTab();
+          }
         }
       } else if (op === 'toggleMode') {
         const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, onlyLastStep: !x.onlyLastStep } : x));
