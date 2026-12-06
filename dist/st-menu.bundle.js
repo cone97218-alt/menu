@@ -1,91 +1,19 @@
-/* ST Quick Menu Bundle | Build: ec67e07b10 | 2026-12-06T21:12:47.632Z */
+/* ST Quick Menu Bundle | Build: 7b469919fd | 2026-12-06T21:15:16.797Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "ec67e07b10";
-  const BUILD_TIME = "2026-12-06T21:12:47.632Z";
+  const BUILD_HASH = "7b469919fd";
+  const BUILD_TIME = "2026-12-06T21:15:16.797Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
 const LOADER_SYM = Symbol.for('st-quick-menu-loader');
 const STORAGE_KEY = 'st_quick_menu_prefs_v1';
 
-// Built-in menu items catalog
+// Built-in menu items catalog: ONLY features NOT present in ST's native Hamburger (#options) or Wand (#extensionsMenu).
+// Hamburger/Wand items are managed cleanly in the "原生精简" tab to guarantee zero overlap.
 // scope: 'message' (needs .mes), 'latestAi' (needs .mes.last_mes and !is_user), 'global' (works anywhere)
-// category: 'native-gen' | 'native-mes' | 'native-chat' | 'preset-ext'
 const BUILTIN_ITEMS = [
-  // Generation controls
-  {
-    id: 'startGen',
-    label: '开始生成',
-    shortLabel: '开始',
-    icon: 'fa-solid fa-play',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'stopGen',
-    label: '暂停生成',
-    shortLabel: '暂停',
-    icon: 'fa-solid fa-stop',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'continueGen',
-    label: '继续生成',
-    shortLabel: '继续',
-    icon: 'fa-solid fa-forward',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: false,
-    defaultGrid: true,
-  },
-  {
-    id: 'regenerate',
-    label: '重新生成',
-    shortLabel: '重生成',
-    icon: 'fa-solid fa-rotate-right',
-    scope: 'latestAi',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'swipeLeft',
-    label: '上一条回复',
-    shortLabel: '上条',
-    icon: 'fa-solid fa-chevron-left',
-    scope: 'latestAi',
-    category: 'native-gen',
-    defaultEnabled: false,
-    defaultGrid: true,
-  },
-  {
-    id: 'swipeRight',
-    label: '下一条回复',
-    shortLabel: '滑动',
-    icon: 'fa-solid fa-chevron-right',
-    scope: 'latestAi',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'impersonate',
-    label: '代写回复',
-    shortLabel: '代写',
-    icon: 'fa-solid fa-user-pen',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-
-  // Message actions
+  // Message actions & editing
   {
     id: 'editSegmented',
     label: '分段编辑',
@@ -93,8 +21,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-bars-staggered',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'editFull',
@@ -103,8 +29,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-file-pen',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'copyMessage',
@@ -113,8 +37,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-regular fa-copy',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'toggleHide',
@@ -123,8 +45,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-regular fa-eye-slash',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'deleteMessage',
@@ -134,8 +54,6 @@ const BUILTIN_ITEMS = [
     scope: 'message',
     category: 'native-mes',
     isDanger: true,
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'createBranch',
@@ -144,8 +62,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-code-branch',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: false,
   },
   {
     id: 'createCheckpoint',
@@ -154,8 +70,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-flag',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
   {
     id: 'manageMessages',
@@ -164,73 +78,51 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-list-check',
     scope: 'global',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: false,
   },
 
-  // Chat & view actions
+  // Generation & swipe controls (not in Hamburger)
   {
-    id: 'manageChats',
-    label: '管理聊天记录',
-    shortLabel: '记录',
-    icon: 'fa-solid fa-clock-rotate-left',
+    id: 'startGen',
+    label: '开始生成',
+    shortLabel: '开始',
+    icon: 'fa-solid fa-play',
     scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: true,
-    defaultGrid: false,
+    category: 'native-gen',
   },
   {
-    id: 'newChat',
-    label: '开始新对话',
-    shortLabel: '新建',
-    icon: 'fa-solid fa-comments',
+    id: 'stopGen',
+    label: '暂停生成',
+    shortLabel: '暂停',
+    icon: 'fa-solid fa-stop',
     scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: true,
-    defaultGrid: false,
+    category: 'native-gen',
   },
   {
-    id: 'closeChat',
-    label: '关闭当前聊天',
-    shortLabel: '关闭',
-    icon: 'fa-solid fa-right-from-bracket',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
+    id: 'swipeLeft',
+    label: '上一条回复',
+    shortLabel: '上条',
+    icon: 'fa-solid fa-chevron-left',
+    scope: 'latestAi',
+    category: 'native-gen',
   },
+  {
+    id: 'swipeRight',
+    label: '下一条回复',
+    shortLabel: '滑动',
+    icon: 'fa-solid fa-chevron-right',
+    scope: 'latestAi',
+    category: 'native-gen',
+  },
+
+  // View & message-bound extension shortcuts (not in Hamburger/Wand)
   {
     id: 'fullscreen',
     label: '全屏模式',
     shortLabel: '全屏',
     icon: 'fa-solid fa-expand',
     scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: true,
-    defaultGrid: false,
+    category: 'preset-ext',
   },
-  {
-    id: 'authorNote',
-    label: '作者注释',
-    shortLabel: '注释',
-    icon: 'fa-solid fa-note-sticky',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'characterNote',
-    label: '角色世界书/CFG',
-    shortLabel: 'CFG',
-    icon: 'fa-solid fa-sliders',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-
-  // Built-in 3rd-party extension presets (carried over from read/menu.js)
   {
     id: 'extApi',
     label: 'API 配置管理器',
@@ -238,18 +130,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-plug',
     scope: 'global',
     category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'extPurifier',
-    label: '词汇映射 (净化助手)',
-    shortLabel: '映射',
-    icon: 'fa-solid fa-language',
-    scope: 'global',
-    category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
   {
     id: 'extPurifierDiff',
@@ -258,18 +138,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-eye',
     scope: 'message',
     category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'extPromptViewer',
-    label: '提示词查看器',
-    shortLabel: '提示词',
-    icon: 'fa-solid fa-magnifying-glass',
-    scope: 'global',
-    category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
   {
     id: 'extImageTag',
@@ -278,18 +146,15 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-palette',
     scope: 'message',
     category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
 ];
 
 const BUILTIN_MAP = Object.fromEntries(BUILTIN_ITEMS.map((item) => [item.id, item]));
 
 const CATEGORY_LABELS = {
-  'native-gen': '生成与回复控制',
   'native-mes': '消息操作与编辑',
-  'native-chat': '对话与视图控制',
-  'preset-ext': '常用扩展预设',
+  'native-gen': '生成与回复切换',
+  'preset-ext': '视图与楼层扩展',
 };
 
 const ICON_PRESETS = [
@@ -2272,33 +2137,6 @@ const NATIVE_LABEL_ZH = {
   'connection profile': '连接配置',
 };
 
-// Map native hamburger/wand items to their equivalent built-in menu item ID so they never duplicate
-const NATIVE_KEY_TO_BUILTIN = {
-  'id:option_start_new_chat': 'newChat',
-  'id:option_select_chat': 'manageChats',
-  'id:option_close_chat': 'closeChat',
-  'id:option_regenerate': 'regenerate',
-  'id:option_continue': 'continueGen',
-  'id:option_impersonate': 'impersonate',
-  'id:option_toggle_AN': 'authorNote',
-  'id:option_toggle_CFG': 'characterNote',
-  'id:blai-wand-btn': 'extPurifier',
-  'id:bl-wand-btn': 'extPurifier',
-  'id:blai-wand-btn-panel': 'extPurifier',
-  'id:bl-wand-btn-panel': 'extPurifier',
-};
-
-function resolveMappedBuiltinId(item) {
-  if (!item) return null;
-  if (item.key && NATIVE_KEY_TO_BUILTIN[item.key]) {
-    return NATIVE_KEY_TO_BUILTIN[item.key];
-  }
-  const raw = String(item.rawLabel || item.label || '').toLowerCase();
-  if (raw.includes('提示词查看器') || raw.includes('prompt inspector')) return 'extPromptViewer';
-  if (raw.includes('词汇映射') || raw.includes('屏蔽词净化')) return 'extPurifier';
-  return null;
-}
-
 function translateNativeLabel(rawLabel) {
   const clean = String(rawLabel || '').trim();
   if (!clean) return '';
@@ -3738,20 +3576,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'continueGen': {
-        const btn = doc.getElementById('option_continue');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/continue');
-        break;
-      }
-
-      case 'regenerate': {
-        const btn = doc.getElementById('option_regenerate');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/regenerate');
-        break;
-      }
-
       case 'swipeLeft': {
         const btn = doc.querySelector('.last_mes .swipe_left');
         if (btn) triggerClick(btn);
@@ -3763,13 +3587,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         const btn = doc.querySelector('.last_mes .swipe_right');
         if (btn) triggerClick(btn);
         else notify('info', '当前消息无法滑动生成新回复');
-        break;
-      }
-
-      case 'impersonate': {
-        const btn = doc.getElementById('option_impersonate');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/impersonate');
         break;
       }
 
@@ -3865,46 +3682,11 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'manageChats': {
-        const btn = doc.getElementById('option_select_chat');
-        if (btn) triggerClick(btn);
-        else notify('warning', '未找到管理聊天记录入口');
-        break;
-      }
-
-      case 'newChat': {
-        const btn = doc.getElementById('option_start_new_chat');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/newchat');
-        break;
-      }
-
-      case 'closeChat': {
-        const btn = doc.getElementById('option_close_chat');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/closechat');
-        break;
-      }
-
       case 'fullscreen': {
         const cur = store.get();
         const next = !cur.fullscreenEnabled;
         store.update({ fullscreenEnabled: next });
         applyFullscreenMode(next, cur.fullscreenHideSendForm);
-        break;
-      }
-
-      case 'authorNote': {
-        const btn = doc.getElementById('option_toggle_AN');
-        if (btn) triggerClick(btn);
-        else notify('warning', '未找到作者注释入口');
-        break;
-      }
-
-      case 'characterNote': {
-        const btn = doc.getElementById('option_toggle_CFG');
-        if (btn) triggerClick(btn);
-        else notify('warning', '未找到 CFG 缩放入口');
         break;
       }
 
@@ -3918,34 +3700,11 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'extPurifier': {
-        const btn = doc.querySelector('#blai-wand-btn, #bl-wand-btn, #blai-wand-btn-panel, #bl-wand-btn-panel');
-        if (btn) {
-          triggerClick(btn);
-        } else {
-          const popup = doc.querySelector('#blai-purifier-popup, #bl-purifier-popup');
-          if (popup) {
-            popup.style.display = 'flex';
-          } else {
-            notify('warning', '屏蔽词净化助手扩展未加载或未启用');
-          }
-        }
-        break;
-      }
-
       case 'extPurifierDiff': {
         if (mesId == null) return;
         const diffBtn = doc.querySelector(`.blai-diff-btn[data-index="${mesId}"], .bl-diff-btn[data-index="${mesId}"]`);
         if (diffBtn) triggerClick(diffBtn);
         else notify('warning', '该消息未被修改或没有净化记录');
-        break;
-      }
-
-      case 'extPromptViewer': {
-        const promptBtn = Array.from(doc.querySelectorAll('.list-group-item'))
-          .find((el) => el.textContent && el.textContent.includes('提示词查看器'));
-        if (promptBtn) triggerClick(promptBtn);
-        else notify('warning', '未找到酒馆助手(JS-Slash-Runner)提示词查看器接口');
         break;
       }
 
@@ -4121,12 +3880,9 @@ function buildContextMenuEntries(ctxInfo) {
     }
   }
 
-  // Mirrored native menu items (auto-deduplicate against active built-in items)
+  // Mirrored native menu items (from Hamburger / Wand)
   const aliases = state.nativeAliases || {};
-  const activeSet = new Set(activeBuiltins);
   for (const mItem of state.mirroredNativeItems || []) {
-    const mappedBuiltinId = resolveMappedBuiltinId(mItem);
-    if (mappedBuiltinId && activeSet.has(mappedBuiltinId)) continue;
     const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
     listEntries.push({
       id: 'mirror_' + mItem.key,
@@ -4740,7 +4496,7 @@ function mountSettingsDrawer() {
     overlay.id = 'stqm-catalog-overlay';
     overlay.className = 'stqm-modal-overlay';
 
-    const cats = ['native-mes', 'native-gen', 'native-chat', 'preset-ext'];
+    const cats = ['native-mes', 'native-gen', 'preset-ext'];
     const buildGroupsHtml = () => {
       const activeSet = new Set(store.get().activeBuiltinIds || []);
       return cats
@@ -5005,16 +4761,12 @@ function mountSettingsDrawer() {
         ? items
             .map((it) => {
               const showInNative = !hiddenMap[it.key];
-              const mappedBuiltinId = resolveMappedBuiltinId(it);
-              const inContext = mappedBuiltinId
-                ? (s.activeBuiltinIds || []).includes(mappedBuiltinId)
-                : mirroredSet.has(`${source}::${it.key}`);
+              const inContext = mirroredSet.has(`${source}::${it.key}`);
               return `
-                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}" data-builtin="${escapeHtml(mappedBuiltinId || '')}">
+                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}">
                   <div class="stqm-native-label" title="${escapeHtml(it.rawLabel)}">
                     <i class="${escapeHtml(it.icon)}"></i>
                     <span class="stqm-nat-text">${escapeHtml(it.label)}</span>
-                    ${mappedBuiltinId ? '<span class="stqm-mini-tag" title="与「菜单项」里的内置项自动同步，不会重复">内置联动</span>' : ''}
                   </div>
                   <div class="stqm-native-toggles">
                     <button type="button" class="stqm-icon-btn stqm-nat-rename" title="自定义中文备注名">
@@ -5023,7 +4775,7 @@ function mountSettingsDrawer() {
                     <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生菜单中显示">
                       ${showInNative ? '显示' : '已隐藏'}
                     </button>
-                    <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="${mappedBuiltinId ? '直接同步开关「菜单项」中的对应内置项，绝不重复' : '同步到长按菜单（与原生显隐互不影响）'}">
+                    <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="同步到长按菜单（与原生显隐互不影响）">
                       ${inContext ? '在长按中' : '+长按'}
                     </button>
                   </div>
@@ -5121,27 +4873,8 @@ function mountSettingsDrawer() {
       });
 
       const mirrorBtn = row.querySelector('.stqm-nat-mirror');
-      const mappedBuiltinId = row.dataset.builtin || '';
       mirrorBtn.addEventListener('click', () => {
         const cur = store.get();
-        if (mappedBuiltinId) {
-          // Two-way sync with activeBuiltinIds instead of adding a duplicate mirror entry
-          const nextIds = (cur.activeBuiltinIds || []).slice();
-          const bIdx = nextIds.indexOf(mappedBuiltinId);
-          const nextVal = bIdx < 0;
-          if (nextVal) nextIds.push(mappedBuiltinId);
-          else nextIds.splice(bIdx, 1);
-          const cleanedMirrors = (cur.mirroredNativeItems || []).filter(
-            (m) => !(m.source === source && m.key === key)
-          );
-          store.update({
-            activeBuiltinIds: nextIds,
-            mirroredNativeItems: cleanedMirrors,
-          });
-          mirrorBtn.classList.toggle('is-active', nextVal);
-          mirrorBtn.textContent = nextVal ? '在长按中' : '+长按';
-          return;
-        }
         const list = (cur.mirroredNativeItems || []).slice();
         const idx = list.findIndex((m) => m.source === source && m.key === key);
         const nowIn = idx < 0;

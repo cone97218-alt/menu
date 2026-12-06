@@ -48,33 +48,6 @@ const NATIVE_LABEL_ZH = {
   'connection profile': '连接配置',
 };
 
-// Map native hamburger/wand items to their equivalent built-in menu item ID so they never duplicate
-const NATIVE_KEY_TO_BUILTIN = {
-  'id:option_start_new_chat': 'newChat',
-  'id:option_select_chat': 'manageChats',
-  'id:option_close_chat': 'closeChat',
-  'id:option_regenerate': 'regenerate',
-  'id:option_continue': 'continueGen',
-  'id:option_impersonate': 'impersonate',
-  'id:option_toggle_AN': 'authorNote',
-  'id:option_toggle_CFG': 'characterNote',
-  'id:blai-wand-btn': 'extPurifier',
-  'id:bl-wand-btn': 'extPurifier',
-  'id:blai-wand-btn-panel': 'extPurifier',
-  'id:bl-wand-btn-panel': 'extPurifier',
-};
-
-function resolveMappedBuiltinId(item) {
-  if (!item) return null;
-  if (item.key && NATIVE_KEY_TO_BUILTIN[item.key]) {
-    return NATIVE_KEY_TO_BUILTIN[item.key];
-  }
-  const raw = String(item.rawLabel || item.label || '').toLowerCase();
-  if (raw.includes('提示词查看器') || raw.includes('prompt inspector')) return 'extPromptViewer';
-  if (raw.includes('词汇映射') || raw.includes('屏蔽词净化')) return 'extPurifier';
-  return null;
-}
-
 function translateNativeLabel(rawLabel) {
   const clean = String(rawLabel || '').trim();
   if (!clean) return '';

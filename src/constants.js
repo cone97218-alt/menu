@@ -3,83 +3,11 @@ const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
 const LOADER_SYM = Symbol.for('st-quick-menu-loader');
 const STORAGE_KEY = 'st_quick_menu_prefs_v1';
 
-// Built-in menu items catalog
+// Built-in menu items catalog: ONLY features NOT present in ST's native Hamburger (#options) or Wand (#extensionsMenu).
+// Hamburger/Wand items are managed cleanly in the "原生精简" tab to guarantee zero overlap.
 // scope: 'message' (needs .mes), 'latestAi' (needs .mes.last_mes and !is_user), 'global' (works anywhere)
-// category: 'native-gen' | 'native-mes' | 'native-chat' | 'preset-ext'
 const BUILTIN_ITEMS = [
-  // Generation controls
-  {
-    id: 'startGen',
-    label: '开始生成',
-    shortLabel: '开始',
-    icon: 'fa-solid fa-play',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'stopGen',
-    label: '暂停生成',
-    shortLabel: '暂停',
-    icon: 'fa-solid fa-stop',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'continueGen',
-    label: '继续生成',
-    shortLabel: '继续',
-    icon: 'fa-solid fa-forward',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: false,
-    defaultGrid: true,
-  },
-  {
-    id: 'regenerate',
-    label: '重新生成',
-    shortLabel: '重生成',
-    icon: 'fa-solid fa-rotate-right',
-    scope: 'latestAi',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'swipeLeft',
-    label: '上一条回复',
-    shortLabel: '上条',
-    icon: 'fa-solid fa-chevron-left',
-    scope: 'latestAi',
-    category: 'native-gen',
-    defaultEnabled: false,
-    defaultGrid: true,
-  },
-  {
-    id: 'swipeRight',
-    label: '下一条回复',
-    shortLabel: '滑动',
-    icon: 'fa-solid fa-chevron-right',
-    scope: 'latestAi',
-    category: 'native-gen',
-    defaultEnabled: true,
-    defaultGrid: true,
-  },
-  {
-    id: 'impersonate',
-    label: '代写回复',
-    shortLabel: '代写',
-    icon: 'fa-solid fa-user-pen',
-    scope: 'global',
-    category: 'native-gen',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-
-  // Message actions
+  // Message actions & editing
   {
     id: 'editSegmented',
     label: '分段编辑',
@@ -87,8 +15,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-bars-staggered',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'editFull',
@@ -97,8 +23,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-file-pen',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'copyMessage',
@@ -107,8 +31,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-regular fa-copy',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'toggleHide',
@@ -117,8 +39,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-regular fa-eye-slash',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'deleteMessage',
@@ -128,8 +48,6 @@ const BUILTIN_ITEMS = [
     scope: 'message',
     category: 'native-mes',
     isDanger: true,
-    defaultEnabled: true,
-    defaultGrid: true,
   },
   {
     id: 'createBranch',
@@ -138,8 +56,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-code-branch',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: false,
   },
   {
     id: 'createCheckpoint',
@@ -148,8 +64,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-flag',
     scope: 'message',
     category: 'native-mes',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
   {
     id: 'manageMessages',
@@ -158,73 +72,51 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-list-check',
     scope: 'global',
     category: 'native-mes',
-    defaultEnabled: true,
-    defaultGrid: false,
   },
 
-  // Chat & view actions
+  // Generation & swipe controls (not in Hamburger)
   {
-    id: 'manageChats',
-    label: '管理聊天记录',
-    shortLabel: '记录',
-    icon: 'fa-solid fa-clock-rotate-left',
+    id: 'startGen',
+    label: '开始生成',
+    shortLabel: '开始',
+    icon: 'fa-solid fa-play',
     scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: true,
-    defaultGrid: false,
+    category: 'native-gen',
   },
   {
-    id: 'newChat',
-    label: '开始新对话',
-    shortLabel: '新建',
-    icon: 'fa-solid fa-comments',
+    id: 'stopGen',
+    label: '暂停生成',
+    shortLabel: '暂停',
+    icon: 'fa-solid fa-stop',
     scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: true,
-    defaultGrid: false,
+    category: 'native-gen',
   },
   {
-    id: 'closeChat',
-    label: '关闭当前聊天',
-    shortLabel: '关闭',
-    icon: 'fa-solid fa-right-from-bracket',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
+    id: 'swipeLeft',
+    label: '上一条回复',
+    shortLabel: '上条',
+    icon: 'fa-solid fa-chevron-left',
+    scope: 'latestAi',
+    category: 'native-gen',
   },
+  {
+    id: 'swipeRight',
+    label: '下一条回复',
+    shortLabel: '滑动',
+    icon: 'fa-solid fa-chevron-right',
+    scope: 'latestAi',
+    category: 'native-gen',
+  },
+
+  // View & message-bound extension shortcuts (not in Hamburger/Wand)
   {
     id: 'fullscreen',
     label: '全屏模式',
     shortLabel: '全屏',
     icon: 'fa-solid fa-expand',
     scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: true,
-    defaultGrid: false,
+    category: 'preset-ext',
   },
-  {
-    id: 'authorNote',
-    label: '作者注释',
-    shortLabel: '注释',
-    icon: 'fa-solid fa-note-sticky',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'characterNote',
-    label: '角色世界书/CFG',
-    shortLabel: 'CFG',
-    icon: 'fa-solid fa-sliders',
-    scope: 'global',
-    category: 'native-chat',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-
-  // Built-in 3rd-party extension presets (carried over from read/menu.js)
   {
     id: 'extApi',
     label: 'API 配置管理器',
@@ -232,18 +124,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-plug',
     scope: 'global',
     category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'extPurifier',
-    label: '词汇映射 (净化助手)',
-    shortLabel: '映射',
-    icon: 'fa-solid fa-language',
-    scope: 'global',
-    category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
   {
     id: 'extPurifierDiff',
@@ -252,18 +132,6 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-eye',
     scope: 'message',
     category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
-  },
-  {
-    id: 'extPromptViewer',
-    label: '提示词查看器',
-    shortLabel: '提示词',
-    icon: 'fa-solid fa-magnifying-glass',
-    scope: 'global',
-    category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
   {
     id: 'extImageTag',
@@ -272,18 +140,15 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-palette',
     scope: 'message',
     category: 'preset-ext',
-    defaultEnabled: false,
-    defaultGrid: false,
   },
 ];
 
 const BUILTIN_MAP = Object.fromEntries(BUILTIN_ITEMS.map((item) => [item.id, item]));
 
 const CATEGORY_LABELS = {
-  'native-gen': '生成与回复控制',
   'native-mes': '消息操作与编辑',
-  'native-chat': '对话与视图控制',
-  'preset-ext': '常用扩展预设',
+  'native-gen': '生成与回复切换',
+  'preset-ext': '视图与楼层扩展',
 };
 
 const ICON_PRESETS = [

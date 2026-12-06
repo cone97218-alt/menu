@@ -234,7 +234,7 @@ function mountSettingsDrawer() {
     overlay.id = 'stqm-catalog-overlay';
     overlay.className = 'stqm-modal-overlay';
 
-    const cats = ['native-mes', 'native-gen', 'native-chat', 'preset-ext'];
+    const cats = ['native-mes', 'native-gen', 'preset-ext'];
     const buildGroupsHtml = () => {
       const activeSet = new Set(store.get().activeBuiltinIds || []);
       return cats
@@ -499,16 +499,12 @@ function mountSettingsDrawer() {
         ? items
             .map((it) => {
               const showInNative = !hiddenMap[it.key];
-              const mappedBuiltinId = resolveMappedBuiltinId(it);
-              const inContext = mappedBuiltinId
-                ? (s.activeBuiltinIds || []).includes(mappedBuiltinId)
-                : mirroredSet.has(`${source}::${it.key}`);
+              const inContext = mirroredSet.has(`${source}::${it.key}`);
               return `
-                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}" data-builtin="${escapeHtml(mappedBuiltinId || '')}">
+                <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}">
                   <div class="stqm-native-label" title="${escapeHtml(it.rawLabel)}">
                     <i class="${escapeHtml(it.icon)}"></i>
                     <span class="stqm-nat-text">${escapeHtml(it.label)}</span>
-                    ${mappedBuiltinId ? '<span class="stqm-mini-tag" title="与「菜单项」里的内置项自动同步，不会重复">内置联动</span>' : ''}
                   </div>
                   <div class="stqm-native-toggles">
                     <button type="button" class="stqm-icon-btn stqm-nat-rename" title="自定义中文备注名">
@@ -517,7 +513,7 @@ function mountSettingsDrawer() {
                     <button type="button" class="stqm-chip-btn stqm-nat-vis ${showInNative ? 'is-active' : ''}" title="是否在原生菜单中显示">
                       ${showInNative ? '显示' : '已隐藏'}
                     </button>
-                    <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="${mappedBuiltinId ? '直接同步开关「菜单项」中的对应内置项，绝不重复' : '同步到长按菜单（与原生显隐互不影响）'}">
+                    <button type="button" class="stqm-chip-btn stqm-nat-mirror ${inContext ? 'is-active' : ''}" title="同步到长按菜单（与原生显隐互不影响）">
                       ${inContext ? '在长按中' : '+长按'}
                     </button>
                   </div>
@@ -615,27 +611,8 @@ function mountSettingsDrawer() {
       });
 
       const mirrorBtn = row.querySelector('.stqm-nat-mirror');
-      const mappedBuiltinId = row.dataset.builtin || '';
       mirrorBtn.addEventListener('click', () => {
         const cur = store.get();
-        if (mappedBuiltinId) {
-          // Two-way sync with activeBuiltinIds instead of adding a duplicate mirror entry
-          const nextIds = (cur.activeBuiltinIds || []).slice();
-          const bIdx = nextIds.indexOf(mappedBuiltinId);
-          const nextVal = bIdx < 0;
-          if (nextVal) nextIds.push(mappedBuiltinId);
-          else nextIds.splice(bIdx, 1);
-          const cleanedMirrors = (cur.mirroredNativeItems || []).filter(
-            (m) => !(m.source === source && m.key === key)
-          );
-          store.update({
-            activeBuiltinIds: nextIds,
-            mirroredNativeItems: cleanedMirrors,
-          });
-          mirrorBtn.classList.toggle('is-active', nextVal);
-          mirrorBtn.textContent = nextVal ? '在长按中' : '+长按';
-          return;
-        }
         const list = (cur.mirroredNativeItems || []).slice();
         const idx = list.findIndex((m) => m.source === source && m.key === key);
         const nowIn = idx < 0;

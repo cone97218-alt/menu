@@ -116,20 +116,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'continueGen': {
-        const btn = doc.getElementById('option_continue');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/continue');
-        break;
-      }
-
-      case 'regenerate': {
-        const btn = doc.getElementById('option_regenerate');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/regenerate');
-        break;
-      }
-
       case 'swipeLeft': {
         const btn = doc.querySelector('.last_mes .swipe_left');
         if (btn) triggerClick(btn);
@@ -141,13 +127,6 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         const btn = doc.querySelector('.last_mes .swipe_right');
         if (btn) triggerClick(btn);
         else notify('info', '当前消息无法滑动生成新回复');
-        break;
-      }
-
-      case 'impersonate': {
-        const btn = doc.getElementById('option_impersonate');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/impersonate');
         break;
       }
 
@@ -243,46 +222,11 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'manageChats': {
-        const btn = doc.getElementById('option_select_chat');
-        if (btn) triggerClick(btn);
-        else notify('warning', '未找到管理聊天记录入口');
-        break;
-      }
-
-      case 'newChat': {
-        const btn = doc.getElementById('option_start_new_chat');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/newchat');
-        break;
-      }
-
-      case 'closeChat': {
-        const btn = doc.getElementById('option_close_chat');
-        if (btn) triggerClick(btn);
-        else await runSlashCommand('/closechat');
-        break;
-      }
-
       case 'fullscreen': {
         const cur = store.get();
         const next = !cur.fullscreenEnabled;
         store.update({ fullscreenEnabled: next });
         applyFullscreenMode(next, cur.fullscreenHideSendForm);
-        break;
-      }
-
-      case 'authorNote': {
-        const btn = doc.getElementById('option_toggle_AN');
-        if (btn) triggerClick(btn);
-        else notify('warning', '未找到作者注释入口');
-        break;
-      }
-
-      case 'characterNote': {
-        const btn = doc.getElementById('option_toggle_CFG');
-        if (btn) triggerClick(btn);
-        else notify('warning', '未找到 CFG 缩放入口');
         break;
       }
 
@@ -296,34 +240,11 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
-      case 'extPurifier': {
-        const btn = doc.querySelector('#blai-wand-btn, #bl-wand-btn, #blai-wand-btn-panel, #bl-wand-btn-panel');
-        if (btn) {
-          triggerClick(btn);
-        } else {
-          const popup = doc.querySelector('#blai-purifier-popup, #bl-purifier-popup');
-          if (popup) {
-            popup.style.display = 'flex';
-          } else {
-            notify('warning', '屏蔽词净化助手扩展未加载或未启用');
-          }
-        }
-        break;
-      }
-
       case 'extPurifierDiff': {
         if (mesId == null) return;
         const diffBtn = doc.querySelector(`.blai-diff-btn[data-index="${mesId}"], .bl-diff-btn[data-index="${mesId}"]`);
         if (diffBtn) triggerClick(diffBtn);
         else notify('warning', '该消息未被修改或没有净化记录');
-        break;
-      }
-
-      case 'extPromptViewer': {
-        const promptBtn = Array.from(doc.querySelectorAll('.list-group-item'))
-          .find((el) => el.textContent && el.textContent.includes('提示词查看器'));
-        if (promptBtn) triggerClick(promptBtn);
-        else notify('warning', '未找到酒馆助手(JS-Slash-Runner)提示词查看器接口');
         break;
       }
 

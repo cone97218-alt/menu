@@ -142,12 +142,9 @@ function buildContextMenuEntries(ctxInfo) {
     }
   }
 
-  // Mirrored native menu items (auto-deduplicate against active built-in items)
+  // Mirrored native menu items (from Hamburger / Wand)
   const aliases = state.nativeAliases || {};
-  const activeSet = new Set(activeBuiltins);
   for (const mItem of state.mirroredNativeItems || []) {
-    const mappedBuiltinId = resolveMappedBuiltinId(mItem);
-    if (mappedBuiltinId && activeSet.has(mappedBuiltinId)) continue;
     const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
     listEntries.push({
       id: 'mirror_' + mItem.key,
