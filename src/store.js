@@ -1,31 +1,25 @@
 const PREFS_DB_NAME = 'st_quick_menu_prefs_db';
 const PREFS_STORE_NAME = 'prefs';
-const PREFS_RECORD_KEY = 'user_prefs_v1';
+const PREFS_RECORD_KEY = 'user_prefs_v2';
 
 function buildDefaultState() {
-  const enabledItems = {};
-  const gridItems = {};
-  for (const item of BUILTIN_ITEMS) {
-    enabledItems[item.id] = !!item.defaultEnabled;
-    gridItems[item.id] = !!item.defaultGrid;
-  }
   return {
     enabled: true,
     longpressDelay: 450,
     allowBlankArea: true,
-    menuStyle: 'hybrid', // 'hybrid' (dock + list) | 'hybrid-2col' (dock + 2col) | 'list' | 'double-column'
+    menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
-    menuTextMode: 'compact', // 'compact' (2~3字精简) | 'full' (完整文字) | 'icon-only' (纯图标不显示文字)
+    menuTextMode: 'compact', // 'compact' | 'full' | 'icon-only'
     menuFontSize: 14,
     smartFlipDock: true,
     fullscreenEnabled: false,
     fullscreenHideSendForm: false,
     interceptNativeEdit: false,
     lastEditorMode: 'segmented', // 'segmented' | 'full'
-    enabledItems,
-    gridItems,
-    customLabels: {}, // map of builtin item id -> custom display label
-    itemOrder: BUILTIN_ITEMS.map((i) => i.id),
+    // Empty by default: only built-in items explicitly added by the user live here (also defines order)
+    activeBuiltinIds: [],
+    gridItems: {},
+    customLabels: {},
     // Native menu filtering: map of native item key -> true (hidden)
     hiddenHamburger: {},
     hiddenWand: {},
@@ -53,10 +47,9 @@ const PERSIST_KEYS = [
   'fullscreenHideSendForm',
   'interceptNativeEdit',
   'lastEditorMode',
-  'enabledItems',
+  'activeBuiltinIds',
   'gridItems',
   'customLabels',
-  'itemOrder',
   'hiddenHamburger',
   'hiddenWand',
   'nativeAliases',
@@ -72,18 +65,12 @@ function mergeWithDefaults(parsed) {
   const merged = { ...defaults };
   for (const key of PERSIST_KEYS) {
     if (parsed[key] !== undefined) {
-      if (key === 'enabledItems' || key === 'gridItems') {
-        merged[key] = { ...defaults[key], ...parsed[key] };
-      } else if (key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'nativeAliases' || key === 'customLabels') {
+      if (key === 'gridItems' || key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'nativeAliases' || key === 'customLabels') {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
+      } else if (key === 'activeBuiltinIds') {
+        merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
       } else if (key === 'mirroredNativeItems' || key === 'customButtons') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
-      } else if (key === 'itemOrder') {
-        const saved = Array.isArray(parsed[key]) ? parsed[key].filter((id) => BUILTIN_MAP[id]) : [];
-        for (const item of BUILTIN_ITEMS) {
-          if (!saved.includes(item.id)) saved.push(item.id);
-        }
-        merged[key] = saved;
       } else {
         merged[key] = parsed[key];
       }
@@ -94,7 +81,7 @@ function mergeWithDefaults(parsed) {
 
 function loadSyncFromLocalStorage() {
   try {
-    const raw = host.localStorage.getItem(STORAGE_KEY);
+    const raw = host.localStorage.getItem(STORAGE_KEY + '_v2');
     if (!raw) return buildDefaultState();
     return mergeWithDefaults(JSON.parse(raw));
   } catch {
@@ -163,11 +150,9 @@ const store = (() => {
   function persistPrefs() {
     state._updatedAt = Date.now();
     const payload = buildPayload();
-    // Always persist to IndexedDB (large quota, never fails when localStorage is full)
     writePrefsToIDB(payload);
-    // Best-effort sync mirror to localStorage for 0ms boot when quota allows
     try {
-      host.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      host.localStorage.setItem(STORAGE_KEY + '_v2', JSON.stringify(payload));
     } catch {}
   }
 

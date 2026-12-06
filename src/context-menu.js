@@ -96,10 +96,11 @@ function buildContextMenuEntries(ctxInfo) {
 
   const dockEntries = [];
   const listEntries = [];
+  const activeBuiltins = state.activeBuiltinIds || [];
 
-  for (const id of state.itemOrder) {
+  for (const id of activeBuiltins) {
     const meta = BUILTIN_MAP[id];
-    if (!meta || !state.enabledItems[id]) continue;
+    if (!meta) continue;
 
     if (meta.scope === 'message' && !hasMessage) continue;
     if (meta.scope === 'latestAi' && !isLatestAi) continue;
@@ -141,11 +142,12 @@ function buildContextMenuEntries(ctxInfo) {
     }
   }
 
-  // Mirrored native menu items (auto-deduplicate against enabled built-in items)
+  // Mirrored native menu items (auto-deduplicate against active built-in items)
   const aliases = state.nativeAliases || {};
+  const activeSet = new Set(activeBuiltins);
   for (const mItem of state.mirroredNativeItems || []) {
     const mappedBuiltinId = resolveMappedBuiltinId(mItem);
-    if (mappedBuiltinId && state.enabledItems[mappedBuiltinId]) continue;
+    if (mappedBuiltinId && activeSet.has(mappedBuiltinId)) continue;
     const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
     listEntries.push({
       id: 'mirror_' + mItem.key,
@@ -202,7 +204,16 @@ function showContextMenu(clientX, clientY, target) {
   };
 
   const { dockEntries, listEntries } = buildContextMenuEntries(ctxInfo);
-  if (!dockEntries.length && !listEntries.length) return;
+  if (!dockEntries.length && !listEntries.length) {
+    const totalConfigured =
+      (state.activeBuiltinIds || []).length +
+      (state.mirroredNativeItems || []).length +
+      (state.customButtons || []).length;
+    if (totalConfigured === 0) {
+      notify('info', '菜单当前为空，请前往顶栏扩展抽屉添加功能');
+    }
+    return;
+  }
 
   const { menu, backdrop } = ensureMenuElements();
   const isIconOnly = state.menuTextMode === 'icon-only';

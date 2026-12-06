@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 9d02a1243b | 2026-12-06T20:57:55.284Z */
+/* ST Quick Menu Bundle | Build: 374ca1ce14 | 2026-12-06T21:01:53.516Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "9d02a1243b";
-  const BUILD_TIME = "2026-12-06T20:57:55.284Z";
+  const BUILD_HASH = "374ca1ce14";
+  const BUILD_TIME = "2026-12-06T21:01:53.516Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -482,32 +482,26 @@ function triggerClick(el) {
 // ===== MODULE: store.js =====
 const PREFS_DB_NAME = 'st_quick_menu_prefs_db';
 const PREFS_STORE_NAME = 'prefs';
-const PREFS_RECORD_KEY = 'user_prefs_v1';
+const PREFS_RECORD_KEY = 'user_prefs_v2';
 
 function buildDefaultState() {
-  const enabledItems = {};
-  const gridItems = {};
-  for (const item of BUILTIN_ITEMS) {
-    enabledItems[item.id] = !!item.defaultEnabled;
-    gridItems[item.id] = !!item.defaultGrid;
-  }
   return {
     enabled: true,
     longpressDelay: 450,
     allowBlankArea: true,
-    menuStyle: 'hybrid', // 'hybrid' (dock + list) | 'hybrid-2col' (dock + 2col) | 'list' | 'double-column'
+    menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
-    menuTextMode: 'compact', // 'compact' (2~3字精简) | 'full' (完整文字) | 'icon-only' (纯图标不显示文字)
+    menuTextMode: 'compact', // 'compact' | 'full' | 'icon-only'
     menuFontSize: 14,
     smartFlipDock: true,
     fullscreenEnabled: false,
     fullscreenHideSendForm: false,
     interceptNativeEdit: false,
     lastEditorMode: 'segmented', // 'segmented' | 'full'
-    enabledItems,
-    gridItems,
-    customLabels: {}, // map of builtin item id -> custom display label
-    itemOrder: BUILTIN_ITEMS.map((i) => i.id),
+    // Empty by default: only built-in items explicitly added by the user live here (also defines order)
+    activeBuiltinIds: [],
+    gridItems: {},
+    customLabels: {},
     // Native menu filtering: map of native item key -> true (hidden)
     hiddenHamburger: {},
     hiddenWand: {},
@@ -535,10 +529,9 @@ const PERSIST_KEYS = [
   'fullscreenHideSendForm',
   'interceptNativeEdit',
   'lastEditorMode',
-  'enabledItems',
+  'activeBuiltinIds',
   'gridItems',
   'customLabels',
-  'itemOrder',
   'hiddenHamburger',
   'hiddenWand',
   'nativeAliases',
@@ -554,18 +547,12 @@ function mergeWithDefaults(parsed) {
   const merged = { ...defaults };
   for (const key of PERSIST_KEYS) {
     if (parsed[key] !== undefined) {
-      if (key === 'enabledItems' || key === 'gridItems') {
-        merged[key] = { ...defaults[key], ...parsed[key] };
-      } else if (key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'nativeAliases' || key === 'customLabels') {
+      if (key === 'gridItems' || key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'nativeAliases' || key === 'customLabels') {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
+      } else if (key === 'activeBuiltinIds') {
+        merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
       } else if (key === 'mirroredNativeItems' || key === 'customButtons') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
-      } else if (key === 'itemOrder') {
-        const saved = Array.isArray(parsed[key]) ? parsed[key].filter((id) => BUILTIN_MAP[id]) : [];
-        for (const item of BUILTIN_ITEMS) {
-          if (!saved.includes(item.id)) saved.push(item.id);
-        }
-        merged[key] = saved;
       } else {
         merged[key] = parsed[key];
       }
@@ -576,7 +563,7 @@ function mergeWithDefaults(parsed) {
 
 function loadSyncFromLocalStorage() {
   try {
-    const raw = host.localStorage.getItem(STORAGE_KEY);
+    const raw = host.localStorage.getItem(STORAGE_KEY + '_v2');
     if (!raw) return buildDefaultState();
     return mergeWithDefaults(JSON.parse(raw));
   } catch {
@@ -645,11 +632,9 @@ const store = (() => {
   function persistPrefs() {
     state._updatedAt = Date.now();
     const payload = buildPayload();
-    // Always persist to IndexedDB (large quota, never fails when localStorage is full)
     writePrefsToIDB(payload);
-    // Best-effort sync mirror to localStorage for 0ms boot when quota allows
     try {
-      host.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      host.localStorage.setItem(STORAGE_KEY + '_v2', JSON.stringify(payload));
     } catch {}
   }
 
@@ -2058,8 +2043,59 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 .stqm-empty-hint {
   text-align: center;
   font-size: 12.5px;
+  line-height: 1.5;
   opacity: 0.65;
   padding: 18px 8px;
+}
+
+/* === Built-in Catalog Picker Modal === */
+.stqm-catalog-panel {
+  max-width: 560px;
+  max-height: min(82dvh, 640px);
+}
+
+.stqm-cat-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stqm-cat-title {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.68;
+  margin-bottom: 7px;
+}
+
+.stqm-cat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.stqm-cat-chip {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.2)) 75%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 5%, transparent);
+  color: inherit;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.stqm-cat-chip.is-selected {
+  background: var(--SmartThemeQuoteColor, #4a9eff);
+  color: #fff;
+  border-color: transparent;
 }
 
 @media (max-width: 640px) {
@@ -4087,10 +4123,11 @@ function buildContextMenuEntries(ctxInfo) {
 
   const dockEntries = [];
   const listEntries = [];
+  const activeBuiltins = state.activeBuiltinIds || [];
 
-  for (const id of state.itemOrder) {
+  for (const id of activeBuiltins) {
     const meta = BUILTIN_MAP[id];
-    if (!meta || !state.enabledItems[id]) continue;
+    if (!meta) continue;
 
     if (meta.scope === 'message' && !hasMessage) continue;
     if (meta.scope === 'latestAi' && !isLatestAi) continue;
@@ -4132,11 +4169,12 @@ function buildContextMenuEntries(ctxInfo) {
     }
   }
 
-  // Mirrored native menu items (auto-deduplicate against enabled built-in items)
+  // Mirrored native menu items (auto-deduplicate against active built-in items)
   const aliases = state.nativeAliases || {};
+  const activeSet = new Set(activeBuiltins);
   for (const mItem of state.mirroredNativeItems || []) {
     const mappedBuiltinId = resolveMappedBuiltinId(mItem);
-    if (mappedBuiltinId && state.enabledItems[mappedBuiltinId]) continue;
+    if (mappedBuiltinId && activeSet.has(mappedBuiltinId)) continue;
     const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
     listEntries.push({
       id: 'mirror_' + mItem.key,
@@ -4193,7 +4231,16 @@ function showContextMenu(clientX, clientY, target) {
   };
 
   const { dockEntries, listEntries } = buildContextMenuEntries(ctxInfo);
-  if (!dockEntries.length && !listEntries.length) return;
+  if (!dockEntries.length && !listEntries.length) {
+    const totalConfigured =
+      (state.activeBuiltinIds || []).length +
+      (state.mirroredNativeItems || []).length +
+      (state.customButtons || []).length;
+    if (totalConfigured === 0) {
+      notify('info', '菜单当前为空，请前往顶栏扩展抽屉添加功能');
+    }
+    return;
+  }
 
   const { menu, backdrop } = ensureMenuElements();
   const isIconOnly = state.menuTextMode === 'icon-only';
@@ -4732,89 +4779,161 @@ function mountSettingsDrawer() {
     });
   }
 
-  // === Tab 2: Built-in Menu Items (with category filter, search & in-place updates) ===
+  // === Modal picker to add built-in items on demand ===
+  function openBuiltinCatalogModal(onChanged) {
+    const existingModal = doc.getElementById('stqm-catalog-overlay');
+    if (existingModal) existingModal.remove();
+
+    const overlay = doc.createElement('div');
+    overlay.id = 'stqm-catalog-overlay';
+    overlay.className = 'stqm-modal-overlay';
+
+    const cats = ['native-mes', 'native-gen', 'native-chat', 'preset-ext'];
+    const buildGroupsHtml = () => {
+      const activeSet = new Set(store.get().activeBuiltinIds || []);
+      return cats
+        .map((cat) => {
+          const items = BUILTIN_ITEMS.filter((it) => it.category === cat);
+          const chips = items
+            .map((it) => {
+              const selected = activeSet.has(it.id);
+              return `
+                <button type="button" class="stqm-cat-chip ${selected ? 'is-selected' : ''}" data-bid="${it.id}">
+                  <i class="${escapeHtml(it.icon)}"></i>
+                  <span>${escapeHtml(it.label)}</span>
+                </button>
+              `;
+            })
+            .join('');
+          return `
+            <div class="stqm-cat-group">
+              <div class="stqm-cat-title">${escapeHtml(CATEGORY_LABELS[cat] || cat)}</div>
+              <div class="stqm-cat-grid">${chips}</div>
+            </div>
+          `;
+        })
+        .join('');
+    };
+
+    overlay.innerHTML = `
+      <div class="stqm-panel stqm-catalog-panel" role="dialog" aria-modal="true">
+        <div class="stqm-panel-header">
+          <div class="stqm-panel-title">
+            <i class="fa-solid fa-plus"></i>
+            <span>添加内置功能到菜单</span>
+          </div>
+          <button type="button" class="stqm-icon-btn stqm-cat-close" aria-label="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="stqm-cat-body">${buildGroupsHtml()}</div>
+        <div class="stqm-panel-footer" style="justify-content:flex-end;">
+          <button type="button" class="stqm-btn stqm-btn-primary stqm-cat-done">完成</button>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      doc.removeEventListener('keydown', onKey, true);
+      overlay.classList.remove('is-open');
+      setTimeout(() => overlay.remove(), 140);
+      if (typeof onChanged === 'function') onChanged();
+    };
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    };
+
+    overlay.querySelector('.stqm-cat-body').addEventListener('click', (e) => {
+      const chip = e.target.closest('.stqm-cat-chip');
+      if (!chip) return;
+      const bid = chip.dataset.bid;
+      const cur = store.get();
+      const list = (cur.activeBuiltinIds || []).slice();
+      const idx = list.indexOf(bid);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        chip.classList.remove('is-selected');
+      } else {
+        list.push(bid);
+        chip.classList.add('is-selected');
+      }
+      store.update({ activeBuiltinIds: list });
+    });
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
+    overlay.querySelector('.stqm-cat-close').addEventListener('click', close);
+    overlay.querySelector('.stqm-cat-done').addEventListener('click', close);
+    doc.addEventListener('keydown', onKey, true);
+
+    doc.body.appendChild(overlay);
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+  }
+
+  // === Tab 2: Active Menu Items (empty by default; user adds only what they want) ===
   function renderItemsTab() {
-    const filterPills = [
-      { id: 'all', label: '全部' },
-      { id: 'enabled', label: '已开启' },
-      { id: 'native-gen', label: '生成' },
-      { id: 'native-mes', label: '消息' },
-      { id: 'native-chat', label: '对话' },
-      { id: 'preset-ext', label: '扩展预设' },
-    ];
+    const s = store.get();
+    const activeIds = s.activeBuiltinIds || [];
 
     contentEl.innerHTML = `
       <div class="stqm-card stqm-card-tight">
-        <div class="stqm-search-wrap">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="text" class="stqm-input stqm-item-search" placeholder="筛选菜单项..." value="${escapeHtml(itemSearchQuery)}" />
-        </div>
-        <div class="stqm-filter-pills">
-          ${filterPills
-            .map(
-              (p) =>
-                `<button type="button" class="stqm-filter-pill ${itemFilterCat === p.id ? 'is-active' : ''}" data-cat="${p.id}">${p.label}</button>`
-            )
-            .join('')}
-        </div>
-        <div class="stqm-item-quick-bar">
-          <button type="button" class="stqm-link-btn stqm-items-core">仅留核心(4项)</button>
-          <button type="button" class="stqm-link-btn stqm-items-clear">全部关闭</button>
+        <div class="stqm-custom-add-bar">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary stqm-act-open-catalog" style="flex:1;">
+            <i class="fa-solid fa-plus"></i> 添加内置功能
+          </button>
+          ${
+            activeIds.length
+              ? `<button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-items-clear">清空</button>`
+              : ''
+          }
         </div>
         <div class="stqm-item-list"></div>
       </div>
     `;
 
     const listEl = contentEl.querySelector('.stqm-item-list');
-    const searchEl = contentEl.querySelector('.stqm-item-search');
 
     function populateItemRows() {
-      const s = store.get();
-      const q = itemSearchQuery.trim().toLowerCase();
-      const canReorder = itemFilterCat === 'all' && !q;
+      const cur = store.get();
+      const ids = cur.activeBuiltinIds || [];
 
-      const visibleIds = s.itemOrder.filter((id) => {
-        const meta = BUILTIN_MAP[id];
-        if (!meta) return false;
-        if (itemFilterCat === 'enabled' && !s.enabledItems[id]) return false;
-        if (itemFilterCat !== 'all' && itemFilterCat !== 'enabled' && meta.category !== itemFilterCat) return false;
-        if (q && !meta.label.toLowerCase().includes(q) && !(meta.shortLabel || '').toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      if (!visibleIds.length) {
-        listEl.innerHTML = '<div class="stqm-empty-hint">当前筛选下没有菜单项</div>';
+      if (!ids.length) {
+        listEl.innerHTML =
+          '<div class="stqm-empty-hint">菜单当前为空。<br/>点击上方「添加内置功能」，或在「原生精简 / 自定义」中按需添加。</div>';
         return;
       }
 
-      listEl.innerHTML = visibleIds
+      listEl.innerHTML = ids
         .map((id, idx) => {
           const meta = BUILTIN_MAP[id];
-          const enabled = !!s.enabledItems[id];
-          const inDock = !!s.gridItems[id];
-          const customLbl = s.customLabels && s.customLabels[id];
+          if (!meta) return '';
+          const inDock = !!cur.gridItems[id];
+          const customLbl = cur.customLabels && cur.customLabels[id];
           const displayName = customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label;
           const scopeBadge =
             meta.scope === 'latestAi' ? '最新AI' : meta.scope === 'message' ? '消息' : '全局';
           return `
-            <div class="stqm-item-row ${enabled ? '' : 'is-dim'}" data-id="${id}">
-              <label class="stqm-item-main">
-                <input type="checkbox" class="stqm-toggle-input stqm-toggle-sm stqm-item-enable" ${enabled ? 'checked' : ''} />
+            <div class="stqm-item-row" data-id="${id}">
+              <div class="stqm-item-main">
                 <i class="${escapeHtml(meta.icon)} stqm-item-ico"></i>
                 <span class="stqm-item-name" title="${escapeHtml(meta.label)}">${escapeHtml(displayName)}</span>
                 <span class="stqm-mini-tag">${scopeBadge}</span>
-              </label>
+              </div>
               <div class="stqm-item-ctrls">
-                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义该项在菜单上的显示文字">
+                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义显示文字">
                   <i class="fa-solid fa-pen"></i>
                 </button>
                 <button type="button" class="stqm-chip-btn stqm-item-dock ${inDock ? 'is-active' : ''}" title="置顶到高频宫格区">宫格</button>
-                ${
-                  canReorder
-                    ? `<button type="button" class="stqm-icon-btn stqm-item-up" title="上移" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-up"></i></button>
-                       <button type="button" class="stqm-icon-btn stqm-item-down" title="下移" ${idx === visibleIds.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-down"></i></button>`
-                    : ''
-                }
+                <button type="button" class="stqm-icon-btn stqm-item-up" title="上移" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" class="stqm-icon-btn stqm-item-down" title="下移" ${idx === ids.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-down"></i></button>
+                <button type="button" class="stqm-icon-btn is-danger stqm-item-remove" title="从菜单移出"><i class="fa-solid fa-xmark"></i></button>
               </div>
             </div>
           `;
@@ -4832,35 +4951,20 @@ function mountSettingsDrawer() {
       });
     }
 
-    searchEl.addEventListener('input', () => {
-      itemSearchQuery = searchEl.value;
-      populateItemRows();
+    contentEl.querySelector('.stqm-act-open-catalog').addEventListener('click', () => {
+      openBuiltinCatalogModal(() => {
+        if (activeTab === 'items') renderItemsTab();
+      });
     });
 
-    contentEl.querySelector('.stqm-filter-pills').addEventListener('click', (e) => {
-      const pill = e.target.closest('.stqm-filter-pill');
-      if (!pill) return;
-      itemFilterCat = pill.dataset.cat;
-      contentEl.querySelectorAll('.stqm-filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
-      populateItemRows();
-    });
-
-    contentEl.querySelector('.stqm-items-clear').addEventListener('click', () => {
-      const nextEnabled = {};
-      for (const item of BUILTIN_ITEMS) nextEnabled[item.id] = false;
-      store.update({ enabledItems: nextEnabled });
-      populateItemRows();
-      notify('info', '已关闭全部内置菜单项');
-    });
-
-    contentEl.querySelector('.stqm-items-core').addEventListener('click', () => {
-      const coreSet = new Set(['editSegmented', 'editFull', 'toggleHide', 'deleteMessage']);
-      const nextEnabled = {};
-      for (const item of BUILTIN_ITEMS) nextEnabled[item.id] = coreSet.has(item.id);
-      store.update({ enabledItems: nextEnabled });
-      populateItemRows();
-      notify('info', '已切换为仅保留 4 项核心消息操作');
-    });
+    const clearBtn = contentEl.querySelector('.stqm-items-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        store.update({ activeBuiltinIds: [] });
+        renderItemsTab();
+        notify('info', '已清空内置菜单项');
+      });
+    }
 
     listEl.addEventListener('click', (e) => {
       const row = e.target.closest('.stqm-item-row');
@@ -4868,15 +4972,16 @@ function mountSettingsDrawer() {
       const id = row.dataset.id;
       const cur = store.get();
 
-      if (e.target.classList.contains('stqm-item-enable')) {
-        const nextEnabled = { ...cur.enabledItems, [id]: e.target.checked };
-        store.update({ enabledItems: nextEnabled });
-        row.classList.toggle('is-dim', !e.target.checked);
+      if (e.target.closest('.stqm-item-remove')) {
+        const nextIds = (cur.activeBuiltinIds || []).filter((x) => x !== id);
+        store.update({ activeBuiltinIds: nextIds });
+        row.remove();
+        if (!nextIds.length) renderItemsTab();
+        else syncReorderDisabledState();
         return;
       }
 
-      const renameBtn = e.target.closest('.stqm-item-rename');
-      if (renameBtn) {
+      if (e.target.closest('.stqm-item-rename')) {
         const meta = BUILTIN_MAP[id];
         openPromptDialog({
           title: '自定义菜单显示文字',
@@ -4907,11 +5012,11 @@ function mountSettingsDrawer() {
       }
 
       if (e.target.closest('.stqm-item-up')) {
-        const idx = cur.itemOrder.indexOf(id);
+        const nextIds = (cur.activeBuiltinIds || []).slice();
+        const idx = nextIds.indexOf(id);
         if (idx > 0) {
-          const nextOrder = cur.itemOrder.slice();
-          [nextOrder[idx - 1], nextOrder[idx]] = [nextOrder[idx], nextOrder[idx - 1]];
-          store.update({ itemOrder: nextOrder });
+          [nextIds[idx - 1], nextIds[idx]] = [nextIds[idx], nextIds[idx - 1]];
+          store.update({ activeBuiltinIds: nextIds });
           const prevRow = row.previousElementSibling;
           if (prevRow) listEl.insertBefore(row, prevRow);
           syncReorderDisabledState();
@@ -4920,11 +5025,11 @@ function mountSettingsDrawer() {
       }
 
       if (e.target.closest('.stqm-item-down')) {
-        const idx = cur.itemOrder.indexOf(id);
-        if (idx >= 0 && idx < cur.itemOrder.length - 1) {
-          const nextOrder = cur.itemOrder.slice();
-          [nextOrder[idx + 1], nextOrder[idx]] = [nextOrder[idx], nextOrder[idx + 1]];
-          store.update({ itemOrder: nextOrder });
+        const nextIds = (cur.activeBuiltinIds || []).slice();
+        const idx = nextIds.indexOf(id);
+        if (idx >= 0 && idx < nextIds.length - 1) {
+          [nextIds[idx + 1], nextIds[idx]] = [nextIds[idx], nextIds[idx + 1]];
+          store.update({ activeBuiltinIds: nextIds });
           const nextRow = row.nextElementSibling;
           if (nextRow) listEl.insertBefore(nextRow, row);
           syncReorderDisabledState();
@@ -4950,7 +5055,7 @@ function mountSettingsDrawer() {
               const showInNative = !hiddenMap[it.key];
               const mappedBuiltinId = resolveMappedBuiltinId(it);
               const inContext = mappedBuiltinId
-                ? !!s.enabledItems[mappedBuiltinId]
+                ? (s.activeBuiltinIds || []).includes(mappedBuiltinId)
                 : mirroredSet.has(`${source}::${it.key}`);
               return `
                 <div class="stqm-native-row" data-source="${source}" data-key="${escapeHtml(it.key)}" data-label="${escapeHtml(it.label)}" data-raw="${escapeHtml(it.rawLabel)}" data-icon="${escapeHtml(it.icon)}" data-builtin="${escapeHtml(mappedBuiltinId || '')}">
@@ -5068,13 +5173,17 @@ function mountSettingsDrawer() {
       mirrorBtn.addEventListener('click', () => {
         const cur = store.get();
         if (mappedBuiltinId) {
-          // Two-way sync with built-in menu item instead of adding a duplicate mirror entry
-          const nextVal = !cur.enabledItems[mappedBuiltinId];
+          // Two-way sync with activeBuiltinIds instead of adding a duplicate mirror entry
+          const nextIds = (cur.activeBuiltinIds || []).slice();
+          const bIdx = nextIds.indexOf(mappedBuiltinId);
+          const nextVal = bIdx < 0;
+          if (nextVal) nextIds.push(mappedBuiltinId);
+          else nextIds.splice(bIdx, 1);
           const cleanedMirrors = (cur.mirroredNativeItems || []).filter(
             (m) => !(m.source === source && m.key === key)
           );
           store.update({
-            enabledItems: { ...cur.enabledItems, [mappedBuiltinId]: nextVal },
+            activeBuiltinIds: nextIds,
             mirroredNativeItems: cleanedMirrors,
           });
           mirrorBtn.classList.toggle('is-active', nextVal);

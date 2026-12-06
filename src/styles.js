@@ -1351,8 +1351,59 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 .stqm-empty-hint {
   text-align: center;
   font-size: 12.5px;
+  line-height: 1.5;
   opacity: 0.65;
   padding: 18px 8px;
+}
+
+/* === Built-in Catalog Picker Modal === */
+.stqm-catalog-panel {
+  max-width: 560px;
+  max-height: min(82dvh, 640px);
+}
+
+.stqm-cat-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stqm-cat-title {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.68;
+  margin-bottom: 7px;
+}
+
+.stqm-cat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.stqm-cat-chip {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.2)) 75%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 5%, transparent);
+  color: inherit;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.stqm-cat-chip.is-selected {
+  background: var(--SmartThemeQuoteColor, #4a9eff);
+  color: #fff;
+  border-color: transparent;
 }
 
 @media (max-width: 640px) {
