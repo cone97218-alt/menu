@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 17c5c17e88 | 2026-12-07T03:12:34.169Z */
+/* ST Quick Menu Bundle | Build: ca8c911a95 | 2026-12-07T03:15:13.383Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "17c5c17e88";
-  const BUILD_TIME = "2026-12-07T03:12:34.169Z";
+  const BUILD_HASH = "ca8c911a95";
+  const BUILD_TIME = "2026-12-07T03:15:13.383Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -275,6 +275,7 @@ function buildDefaultState() {
     enabled: true,
     longpressDelay: 450,
     allowBlankArea: true,
+    hapticFeedback: true,
     menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
     iconOnly: false, // true = pure icon mode (hide all text labels)
@@ -311,6 +312,7 @@ const PERSIST_KEYS = [
   'enabled',
   'longpressDelay',
   'allowBlankArea',
+  'hapticFeedback',
   'menuStyle',
   'menuDirection',
   'iconOnly',
@@ -4507,6 +4509,9 @@ function setupContextMenuListeners() {
       cancelLongpress();
       longpressTimer = setTimeout(() => {
         longpressTimer = null;
+        if (store.get().hapticFeedback && host.navigator && typeof host.navigator.vibrate === 'function') {
+          try { host.navigator.vibrate(15); } catch {}
+        }
         try {
           const sel = host.getSelection();
           if (sel && sel.rangeCount) sel.removeAllRanges();
@@ -4640,6 +4645,14 @@ function mountSettingsDrawer() {
             <span class="stqm-row-desc">在聊天空白区长按时仅显示全局操作</span>
           </div>
           <input type="checkbox" class="stqm-toggle-input" data-bind="allowBlankArea" ${s.allowBlankArea ? 'checked' : ''} />
+        </label>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">长按触发轻震动反馈</span>
+            <span class="stqm-row-desc">手机端菜单弹出瞬间轻震 15ms 提示松手</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="hapticFeedback" ${s.hapticFeedback ? 'checked' : ''} />
         </label>
 
         <div class="stqm-field-row">

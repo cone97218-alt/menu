@@ -498,6 +498,9 @@ function setupContextMenuListeners() {
       cancelLongpress();
       longpressTimer = setTimeout(() => {
         longpressTimer = null;
+        if (store.get().hapticFeedback && host.navigator && typeof host.navigator.vibrate === 'function') {
+          try { host.navigator.vibrate(15); } catch {}
+        }
         try {
           const sel = host.getSelection();
           if (sel && sel.rangeCount) sel.removeAllRanges();

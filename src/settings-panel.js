@@ -75,6 +75,14 @@ function mountSettingsDrawer() {
           <input type="checkbox" class="stqm-toggle-input" data-bind="allowBlankArea" ${s.allowBlankArea ? 'checked' : ''} />
         </label>
 
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">长按触发轻震动反馈</span>
+            <span class="stqm-row-desc">手机端菜单弹出瞬间轻震 15ms 提示松手</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="hapticFeedback" ${s.hapticFeedback ? 'checked' : ''} />
+        </label>
+
         <div class="stqm-field-row">
           <div class="stqm-row-meta">
             <span class="stqm-row-label">手机端长按触发时长</span>

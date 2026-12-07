@@ -7,6 +7,7 @@ function buildDefaultState() {
     enabled: true,
     longpressDelay: 450,
     allowBlankArea: true,
+    hapticFeedback: true,
     menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
     iconOnly: false, // true = pure icon mode (hide all text labels)
@@ -43,6 +44,7 @@ const PERSIST_KEYS = [
   'enabled',
   'longpressDelay',
   'allowBlankArea',
+  'hapticFeedback',
   'menuStyle',
   'menuDirection',
   'iconOnly',
