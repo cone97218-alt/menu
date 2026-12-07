@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: ca8c911a95 | 2026-12-07T03:15:13.383Z */
+/* ST Quick Menu Bundle | Build: ec47ac4934 | 2026-12-07T03:21:26.466Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "ca8c911a95";
-  const BUILD_TIME = "2026-12-07T03:15:13.383Z";
+  const BUILD_HASH = "ec47ac4934";
+  const BUILD_TIME = "2026-12-07T03:21:26.466Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -359,7 +359,31 @@ function mergeWithDefaults(parsed) {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
       } else if (key === 'menuOrder') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((k) => typeof k === 'string') : [];
-      } else if (key === 'mirroredNativeItems' || key === 'customButtons') {
+      } else if (key === 'mirroredNativeItems') {
+        const rawList = Array.isArray(parsed[key]) ? parsed[key] : [];
+        const migrated = [];
+        const seen = new Set();
+        for (const item of rawList) {
+          if (!item || typeof item !== 'object') continue;
+          let nextItem = item;
+          // Auto-migrate legacy .mes_hide / .mes_unhide mirrors to smart:toggle_hide
+          if (item.source === 'mesbar' && (item.key === 'sel:.mes_hide' || item.key === 'sel:.mes_unhide')) {
+            nextItem = {
+              ...item,
+              key: 'smart:toggle_hide',
+              selector: '.mes_hide, .mes_unhide',
+              label: '隐藏/显示消息',
+              icon: 'fa-regular fa-eye-slash',
+            };
+          }
+          const uniq = `${nextItem.source}::${nextItem.key}`;
+          if (!seen.has(uniq)) {
+            seen.add(uniq);
+            migrated.push(nextItem);
+          }
+        }
+        merged[key] = migrated;
+      } else if (key === 'customButtons') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
       } else {
         merged[key] = parsed[key];
@@ -2662,14 +2686,17 @@ async function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
     const mesId = ctxInfo && ctxInfo.mesId;
 
     // Smart hide/unhide toggle for merged .mes_hide / .mes_unhide
-    if (mirrorItem.key === 'smart:toggle_hide') {
+    if (mirrorItem.key === 'smart:toggle_hide' || mirrorItem.key === 'sel:.mes_hide' || mirrorItem.key === 'sel:.mes_unhide') {
       if (!mesEl || mesId == null) {
         notify('warning', '请在消息上长按以隐藏/显示消息');
         return false;
       }
       const stCtx = getSTContext();
       const msg = stCtx?.chat?.[mesId];
-      const isHidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+      const isHidden = Boolean(
+        mesEl.getAttribute('is_system') === 'true' ||
+          (msg && (msg.is_system || msg.extra?.is_system))
+      );
       const targetBtn = mesEl.querySelector(isHidden ? '.mes_unhide' : '.mes_hide');
       if (targetBtn) {
         triggerClick(targetBtn);
@@ -4099,10 +4126,13 @@ function extractClickedTextSnippet(target, mesEl) {
 
 function buildContextMenuEntries(ctxInfo) {
   const state = store.get();
-  const { hasMessage, isLatestAi, mesId } = ctxInfo;
+  const { hasMessage, isLatestAi, mesId, mesEl } = ctxInfo;
   const stCtx = getSTContext();
   const curMsg = hasMessage && stCtx?.chat ? stCtx.chat[mesId] : null;
-  const isCurrentHidden = curMsg ? Boolean(curMsg.is_system || curMsg.extra?.is_system) : false;
+  const isCurrentHidden = Boolean(
+    (mesEl && mesEl.getAttribute('is_system') === 'true') ||
+      (curMsg && (curMsg.is_system || curMsg.extra?.is_system))
+  );
   const isHybrid = state.menuStyle === 'hybrid' || state.menuStyle === 'hybrid-2col' || state.menuStyle === 'ios-sheet';
 
   const dockEntries = [];
@@ -4117,11 +4147,11 @@ function buildContextMenuEntries(ctxInfo) {
   const aliases = state.nativeAliases || {};
   const nativeIcons = state.nativeCustomIcons || {};
 
-  // Helper: resolve "StateA|StateB" dual-state custom label
+  // Helper: resolve "StateA|StateB" (supports half-width |, full-width ｜, and /)
   const pickDualLabel = (customStr, isAltState, defaultNormal, defaultAlt) => {
     if (customStr && customStr.trim()) {
-      if (customStr.includes('|')) {
-        const [a, b] = customStr.split('|').map((s) => s.trim());
+      if (/[|｜/]/.test(customStr)) {
+        const [a, b] = customStr.split(/[|｜/]/).map((s) => s.trim());
         return isAltState ? (b || a || defaultAlt) : (a || defaultNormal);
       }
       return customStr.trim();
@@ -4180,10 +4210,11 @@ function buildContextMenuEntries(ctxInfo) {
       let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
       let tooltip = displayLabel;
 
-      if (mItem.key === 'smart:toggle_hide') {
+      if (mItem.key === 'smart:toggle_hide' || mItem.key === 'sel:.mes_hide' || mItem.key === 'sel:.mes_unhide') {
         displayLabel = pickDualLabel(aliases[aliasKey], isCurrentHidden, '隐藏', '显示');
         tooltip = isCurrentHidden ? '显示消息' : '隐藏消息';
-        if (!nativeIcons[aliasKey]) {
+        const customIco = nativeIcons[aliasKey];
+        if (!customIco || customIco === 'fa-regular fa-eye-slash' || customIco === 'fa-regular fa-eye') {
           displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
         }
       }
@@ -5361,19 +5392,23 @@ function mountSettingsDrawer() {
       renameBtn.addEventListener('click', async () => {
         const cur = store.get();
         const aliasKey = `${source}::${key}`;
+        const isDualHide = key === 'smart:toggle_hide';
+        const defaultIco = row.dataset.icon || icon;
         const res = await openIconLabelDialog({
           title: '自定义图标与文字',
-          subtitle: `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
+          subtitle: isDualHide
+            ? '动态双态项：可用 | 或 / 分隔两种状态（如：隐藏/显示），留空使用默认动态文字与图标'
+            : `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
           defaultLabel: cur.nativeAliases?.[aliasKey] || '',
-          defaultIcon: cur.nativeCustomIcons?.[aliasKey] || row.dataset.icon || icon,
-          placeholder: '输入便于识别的简短中文名',
+          defaultIcon: cur.nativeCustomIcons?.[aliasKey] || defaultIco,
+          placeholder: isDualHide ? '例如：隐藏/显示（留空默认）' : '输入便于识别的简短中文名',
         });
         if (!res) return;
         const nextAliases = { ...(cur.nativeAliases || {}) };
         const nextIcons = { ...(cur.nativeCustomIcons || {}) };
         if (res.label) nextAliases[aliasKey] = res.label;
         else delete nextAliases[aliasKey];
-        if (res.icon) nextIcons[aliasKey] = res.icon;
+        if (res.icon && res.icon !== icon) nextIcons[aliasKey] = res.icon;
         else delete nextIcons[aliasKey];
         store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
         const display = res.label || translateNativeLabel(row.dataset.raw || label);

@@ -365,14 +365,17 @@ async function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
     const mesId = ctxInfo && ctxInfo.mesId;
 
     // Smart hide/unhide toggle for merged .mes_hide / .mes_unhide
-    if (mirrorItem.key === 'smart:toggle_hide') {
+    if (mirrorItem.key === 'smart:toggle_hide' || mirrorItem.key === 'sel:.mes_hide' || mirrorItem.key === 'sel:.mes_unhide') {
       if (!mesEl || mesId == null) {
         notify('warning', '请在消息上长按以隐藏/显示消息');
         return false;
       }
       const stCtx = getSTContext();
       const msg = stCtx?.chat?.[mesId];
-      const isHidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+      const isHidden = Boolean(
+        mesEl.getAttribute('is_system') === 'true' ||
+          (msg && (msg.is_system || msg.extra?.is_system))
+      );
       const targetBtn = mesEl.querySelector(isHidden ? '.mes_unhide' : '.mes_hide');
       if (targetBtn) {
         triggerClick(targetBtn);

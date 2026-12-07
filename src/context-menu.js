@@ -88,10 +88,13 @@ function extractClickedTextSnippet(target, mesEl) {
 
 function buildContextMenuEntries(ctxInfo) {
   const state = store.get();
-  const { hasMessage, isLatestAi, mesId } = ctxInfo;
+  const { hasMessage, isLatestAi, mesId, mesEl } = ctxInfo;
   const stCtx = getSTContext();
   const curMsg = hasMessage && stCtx?.chat ? stCtx.chat[mesId] : null;
-  const isCurrentHidden = curMsg ? Boolean(curMsg.is_system || curMsg.extra?.is_system) : false;
+  const isCurrentHidden = Boolean(
+    (mesEl && mesEl.getAttribute('is_system') === 'true') ||
+      (curMsg && (curMsg.is_system || curMsg.extra?.is_system))
+  );
   const isHybrid = state.menuStyle === 'hybrid' || state.menuStyle === 'hybrid-2col' || state.menuStyle === 'ios-sheet';
 
   const dockEntries = [];
@@ -106,11 +109,11 @@ function buildContextMenuEntries(ctxInfo) {
   const aliases = state.nativeAliases || {};
   const nativeIcons = state.nativeCustomIcons || {};
 
-  // Helper: resolve "StateA|StateB" dual-state custom label
+  // Helper: resolve "StateA|StateB" (supports half-width |, full-width ｜, and /)
   const pickDualLabel = (customStr, isAltState, defaultNormal, defaultAlt) => {
     if (customStr && customStr.trim()) {
-      if (customStr.includes('|')) {
-        const [a, b] = customStr.split('|').map((s) => s.trim());
+      if (/[|｜/]/.test(customStr)) {
+        const [a, b] = customStr.split(/[|｜/]/).map((s) => s.trim());
         return isAltState ? (b || a || defaultAlt) : (a || defaultNormal);
       }
       return customStr.trim();
@@ -169,10 +172,11 @@ function buildContextMenuEntries(ctxInfo) {
       let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
       let tooltip = displayLabel;
 
-      if (mItem.key === 'smart:toggle_hide') {
+      if (mItem.key === 'smart:toggle_hide' || mItem.key === 'sel:.mes_hide' || mItem.key === 'sel:.mes_unhide') {
         displayLabel = pickDualLabel(aliases[aliasKey], isCurrentHidden, '隐藏', '显示');
         tooltip = isCurrentHidden ? '显示消息' : '隐藏消息';
-        if (!nativeIcons[aliasKey]) {
+        const customIco = nativeIcons[aliasKey];
+        if (!customIco || customIco === 'fa-regular fa-eye-slash' || customIco === 'fa-regular fa-eye') {
           displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
         }
       }

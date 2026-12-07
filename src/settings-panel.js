@@ -789,19 +789,23 @@ function mountSettingsDrawer() {
       renameBtn.addEventListener('click', async () => {
         const cur = store.get();
         const aliasKey = `${source}::${key}`;
+        const isDualHide = key === 'smart:toggle_hide';
+        const defaultIco = row.dataset.icon || icon;
         const res = await openIconLabelDialog({
           title: '自定义图标与文字',
-          subtitle: `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
+          subtitle: isDualHide
+            ? '动态双态项：可用 | 或 / 分隔两种状态（如：隐藏/显示），留空使用默认动态文字与图标'
+            : `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
           defaultLabel: cur.nativeAliases?.[aliasKey] || '',
-          defaultIcon: cur.nativeCustomIcons?.[aliasKey] || row.dataset.icon || icon,
-          placeholder: '输入便于识别的简短中文名',
+          defaultIcon: cur.nativeCustomIcons?.[aliasKey] || defaultIco,
+          placeholder: isDualHide ? '例如：隐藏/显示（留空默认）' : '输入便于识别的简短中文名',
         });
         if (!res) return;
         const nextAliases = { ...(cur.nativeAliases || {}) };
         const nextIcons = { ...(cur.nativeCustomIcons || {}) };
         if (res.label) nextAliases[aliasKey] = res.label;
         else delete nextAliases[aliasKey];
-        if (res.icon) nextIcons[aliasKey] = res.icon;
+        if (res.icon && res.icon !== icon) nextIcons[aliasKey] = res.icon;
         else delete nextIcons[aliasKey];
         store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
         const display = res.label || translateNativeLabel(row.dataset.raw || label);

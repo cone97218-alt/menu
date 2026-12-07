@@ -91,7 +91,31 @@ function mergeWithDefaults(parsed) {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
       } else if (key === 'menuOrder') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((k) => typeof k === 'string') : [];
-      } else if (key === 'mirroredNativeItems' || key === 'customButtons') {
+      } else if (key === 'mirroredNativeItems') {
+        const rawList = Array.isArray(parsed[key]) ? parsed[key] : [];
+        const migrated = [];
+        const seen = new Set();
+        for (const item of rawList) {
+          if (!item || typeof item !== 'object') continue;
+          let nextItem = item;
+          // Auto-migrate legacy .mes_hide / .mes_unhide mirrors to smart:toggle_hide
+          if (item.source === 'mesbar' && (item.key === 'sel:.mes_hide' || item.key === 'sel:.mes_unhide')) {
+            nextItem = {
+              ...item,
+              key: 'smart:toggle_hide',
+              selector: '.mes_hide, .mes_unhide',
+              label: '隐藏/显示消息',
+              icon: 'fa-regular fa-eye-slash',
+            };
+          }
+          const uniq = `${nextItem.source}::${nextItem.key}`;
+          if (!seen.has(uniq)) {
+            seen.add(uniq);
+            migrated.push(nextItem);
+          }
+        }
+        merged[key] = migrated;
+      } else if (key === 'customButtons') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
       } else {
         merged[key] = parsed[key];
