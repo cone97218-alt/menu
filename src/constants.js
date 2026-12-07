@@ -83,6 +83,108 @@ const CATEGORY_LABELS = {
   tools: '增强编辑与删除',
 };
 
+const MENU_THEME_PRESETS = [
+  {
+    id: 'auto',
+    name: '跟随酒馆',
+    swatchBg: 'linear-gradient(135deg, #2b2e3a 50%, #f5f6fa 50%)',
+    swatchBorder: 'rgba(140, 145, 160, 0.55)',
+    vars: null,
+  },
+  {
+    id: 'graphite',
+    name: '曜石深灰',
+    swatchBg: '#22242c',
+    swatchBorder: 'rgba(255, 255, 255, 0.24)',
+    vars: {
+      bg: 'rgba(34, 36, 44, 0.96)',
+      panelBg: 'rgba(30, 32, 40, 0.98)',
+      fg: '#eceef4',
+      border: 'rgba(255, 255, 255, 0.14)',
+      accent: '#5b9eff',
+      inputBg: 'rgba(18, 20, 26, 0.9)',
+      shadow: '0 14px 38px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.24)',
+    },
+  },
+  {
+    id: 'paper',
+    name: '柔白亮色',
+    swatchBg: '#f8f9fc',
+    swatchBorder: 'rgba(24, 28, 38, 0.22)',
+    vars: {
+      bg: 'rgba(250, 251, 254, 0.96)',
+      panelBg: 'rgba(252, 252, 255, 0.98)',
+      fg: '#1f2430',
+      border: 'rgba(24, 30, 46, 0.14)',
+      accent: '#3b82f6',
+      inputBg: 'rgba(238, 241, 247, 0.92)',
+      shadow: '0 12px 34px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08)',
+    },
+  },
+  {
+    id: 'warm-cream',
+    name: '羊皮暖纸',
+    swatchBg: '#f4ede1',
+    swatchBorder: 'rgba(110, 86, 56, 0.26)',
+    vars: {
+      bg: 'rgba(246, 240, 229, 0.97)',
+      panelBg: 'rgba(248, 243, 234, 0.98)',
+      fg: '#33291f',
+      border: 'rgba(105, 82, 54, 0.18)',
+      accent: '#b87433',
+      inputBg: 'rgba(236, 228, 214, 0.92)',
+      shadow: '0 12px 32px rgba(68, 48, 24, 0.16), 0 2px 8px rgba(68, 48, 24, 0.08)',
+    },
+  },
+  {
+    id: 'midnight',
+    name: '午夜深蓝',
+    swatchBg: '#171f2e',
+    swatchBorder: 'rgba(130, 175, 255, 0.3)',
+    vars: {
+      bg: 'rgba(23, 31, 46, 0.96)',
+      panelBg: 'rgba(20, 27, 41, 0.98)',
+      fg: '#e4ecf8',
+      border: 'rgba(148, 184, 245, 0.18)',
+      accent: '#60a5fa',
+      inputBg: 'rgba(14, 20, 32, 0.9)',
+      shadow: '0 14px 38px rgba(4, 10, 24, 0.48), 0 3px 10px rgba(4, 10, 24, 0.28)',
+    },
+  },
+  {
+    id: 'rose-mist',
+    name: '暮粉微光',
+    swatchBg: '#fbf1f4',
+    swatchBorder: 'rgba(176, 98, 122, 0.26)',
+    vars: {
+      bg: 'rgba(252, 243, 246, 0.96)',
+      panelBg: 'rgba(253, 246, 248, 0.98)',
+      fg: '#3b242c',
+      border: 'rgba(168, 92, 118, 0.18)',
+      accent: '#d46385',
+      inputBg: 'rgba(245, 232, 237, 0.92)',
+      shadow: '0 12px 32px rgba(102, 42, 64, 0.14), 0 2px 8px rgba(102, 42, 64, 0.07)',
+    },
+  },
+  {
+    id: 'forest-dark',
+    name: '幽林墨绿',
+    swatchBg: '#192420',
+    swatchBorder: 'rgba(116, 198, 162, 0.28)',
+    vars: {
+      bg: 'rgba(25, 36, 32, 0.96)',
+      panelBg: 'rgba(22, 32, 28, 0.98)',
+      fg: '#e4efe9',
+      border: 'rgba(130, 204, 168, 0.18)',
+      accent: '#49b885',
+      inputBg: 'rgba(15, 24, 21, 0.9)',
+      shadow: '0 14px 38px rgba(4, 16, 12, 0.46), 0 3px 10px rgba(4, 16, 12, 0.26)',
+    },
+  },
+];
+
+const MENU_THEME_MAP = Object.fromEntries(MENU_THEME_PRESETS.map((t) => [t.id, t]));
+
 const ICON_PRESETS = [
   'fa-solid fa-bolt',
   'fa-solid fa-star',

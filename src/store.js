@@ -9,6 +9,7 @@ function buildDefaultState() {
     allowBlankArea: true,
     hapticFeedback: true,
     menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
+    menuTheme: 'auto', // 'auto' | 'graphite' | 'paper' | 'warm-cream' | 'midnight' | 'rose-mist' | 'forest-dark'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
     iconOnly: false, // true = pure icon mode (hide all text labels)
     menuFontSize: 14,
@@ -46,6 +47,7 @@ const PERSIST_KEYS = [
   'allowBlankArea',
   'hapticFeedback',
   'menuStyle',
+  'menuTheme',
   'menuDirection',
   'iconOnly',
   'menuFontSize',

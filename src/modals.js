@@ -2,6 +2,9 @@
 // All overlays stop click/pointer propagation so closing a modal NEVER collapses ST's top-bar Extensions drawer.
 
 function isolateOverlayFromSTDrawer(overlay) {
+  if ((store.get().menuTheme || 'auto') === 'auto') {
+    applyMenuTheme('auto');
+  }
   const stop = (e) => e.stopPropagation();
   overlay.addEventListener('pointerdown', stop);
   overlay.addEventListener('mousedown', stop);

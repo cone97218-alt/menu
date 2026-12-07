@@ -54,6 +54,27 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
         </select>
       </div>
 
+      <div class="stqm-theme-block">
+        <div class="stqm-row-meta">
+          <span class="stqm-row-label">菜单配色主题</span>
+          <span class="stqm-row-desc">跟随酒馆已内置透明底防变黑；若美化配色不协调可直接选内置色</span>
+        </div>
+        <div class="stqm-theme-grid">
+          ${MENU_THEME_PRESETS.map(
+            (t) => `
+              <button
+                type="button"
+                class="stqm-theme-chip ${(s.menuTheme || 'auto') === t.id ? 'is-active' : ''}"
+                data-theme-id="${escapeHtml(t.id)}"
+              >
+                <span class="stqm-theme-dot" style="background:${t.swatchBg};border-color:${t.swatchBorder};"></span>
+                <span>${escapeHtml(t.name)}</span>
+              </button>
+            `
+          ).join('')}
+        </div>
+      </div>
+
       <div class="stqm-field-row">
         <span class="stqm-row-label">菜单弹出方向</span>
         <select class="stqm-select stqm-select-compact" data-select="menuDirection">
@@ -151,6 +172,17 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
     });
   });
 
+  contentEl.querySelectorAll('.stqm-theme-chip[data-theme-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const themeId = btn.dataset.themeId;
+      store.update({ menuTheme: themeId });
+      applyMenuTheme(themeId);
+      contentEl.querySelectorAll('.stqm-theme-chip').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.themeId === themeId);
+      });
+    });
+  });
+
   contentEl.querySelector('.stqm-btn-update').addEventListener('click', async () => {
     const loader = host[LOADER_SYM];
     if (loader && typeof loader.checkAndReload === 'function') {
@@ -171,6 +203,7 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
     });
     if (!ok) return;
     store.reset();
+    applyMenuTheme();
     applyNativeMenuFilters();
     applyFullscreenMode(false, false);
     if (typeof onRerender === 'function') onRerender();

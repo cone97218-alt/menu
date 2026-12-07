@@ -257,6 +257,9 @@ function showContextMenu(clientX, clientY, target) {
     return;
   }
 
+  if ((state.menuTheme || 'auto') === 'auto') {
+    applyMenuTheme('auto');
+  }
   const { menu, backdrop } = ensureMenuElements();
   const isIconOnly = Boolean(state.iconOnly);
   const styleMode = state.menuStyle || 'ios-sheet';

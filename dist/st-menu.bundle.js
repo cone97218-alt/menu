@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 4cf4c73893 | 2026-12-07T09:41:05.528Z */
+/* ST Quick Menu Bundle | Build: b05a455cc9 | 2026-12-07T16:15:26.728Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "4cf4c73893";
-  const BUILD_TIME = "2026-12-07T09:41:05.528Z";
+  const BUILD_HASH = "b05a455cc9";
+  const BUILD_TIME = "2026-12-07T16:15:26.728Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -88,6 +88,108 @@ const CATEGORY_LABELS = {
   quick: '快捷视图与回复切换',
   tools: '增强编辑与删除',
 };
+
+const MENU_THEME_PRESETS = [
+  {
+    id: 'auto',
+    name: '跟随酒馆',
+    swatchBg: 'linear-gradient(135deg, #2b2e3a 50%, #f5f6fa 50%)',
+    swatchBorder: 'rgba(140, 145, 160, 0.55)',
+    vars: null,
+  },
+  {
+    id: 'graphite',
+    name: '曜石深灰',
+    swatchBg: '#22242c',
+    swatchBorder: 'rgba(255, 255, 255, 0.24)',
+    vars: {
+      bg: 'rgba(34, 36, 44, 0.96)',
+      panelBg: 'rgba(30, 32, 40, 0.98)',
+      fg: '#eceef4',
+      border: 'rgba(255, 255, 255, 0.14)',
+      accent: '#5b9eff',
+      inputBg: 'rgba(18, 20, 26, 0.9)',
+      shadow: '0 14px 38px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.24)',
+    },
+  },
+  {
+    id: 'paper',
+    name: '柔白亮色',
+    swatchBg: '#f8f9fc',
+    swatchBorder: 'rgba(24, 28, 38, 0.22)',
+    vars: {
+      bg: 'rgba(250, 251, 254, 0.96)',
+      panelBg: 'rgba(252, 252, 255, 0.98)',
+      fg: '#1f2430',
+      border: 'rgba(24, 30, 46, 0.14)',
+      accent: '#3b82f6',
+      inputBg: 'rgba(238, 241, 247, 0.92)',
+      shadow: '0 12px 34px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08)',
+    },
+  },
+  {
+    id: 'warm-cream',
+    name: '羊皮暖纸',
+    swatchBg: '#f4ede1',
+    swatchBorder: 'rgba(110, 86, 56, 0.26)',
+    vars: {
+      bg: 'rgba(246, 240, 229, 0.97)',
+      panelBg: 'rgba(248, 243, 234, 0.98)',
+      fg: '#33291f',
+      border: 'rgba(105, 82, 54, 0.18)',
+      accent: '#b87433',
+      inputBg: 'rgba(236, 228, 214, 0.92)',
+      shadow: '0 12px 32px rgba(68, 48, 24, 0.16), 0 2px 8px rgba(68, 48, 24, 0.08)',
+    },
+  },
+  {
+    id: 'midnight',
+    name: '午夜深蓝',
+    swatchBg: '#171f2e',
+    swatchBorder: 'rgba(130, 175, 255, 0.3)',
+    vars: {
+      bg: 'rgba(23, 31, 46, 0.96)',
+      panelBg: 'rgba(20, 27, 41, 0.98)',
+      fg: '#e4ecf8',
+      border: 'rgba(148, 184, 245, 0.18)',
+      accent: '#60a5fa',
+      inputBg: 'rgba(14, 20, 32, 0.9)',
+      shadow: '0 14px 38px rgba(4, 10, 24, 0.48), 0 3px 10px rgba(4, 10, 24, 0.28)',
+    },
+  },
+  {
+    id: 'rose-mist',
+    name: '暮粉微光',
+    swatchBg: '#fbf1f4',
+    swatchBorder: 'rgba(176, 98, 122, 0.26)',
+    vars: {
+      bg: 'rgba(252, 243, 246, 0.96)',
+      panelBg: 'rgba(253, 246, 248, 0.98)',
+      fg: '#3b242c',
+      border: 'rgba(168, 92, 118, 0.18)',
+      accent: '#d46385',
+      inputBg: 'rgba(245, 232, 237, 0.92)',
+      shadow: '0 12px 32px rgba(102, 42, 64, 0.14), 0 2px 8px rgba(102, 42, 64, 0.07)',
+    },
+  },
+  {
+    id: 'forest-dark',
+    name: '幽林墨绿',
+    swatchBg: '#192420',
+    swatchBorder: 'rgba(116, 198, 162, 0.28)',
+    vars: {
+      bg: 'rgba(25, 36, 32, 0.96)',
+      panelBg: 'rgba(22, 32, 28, 0.98)',
+      fg: '#e4efe9',
+      border: 'rgba(130, 204, 168, 0.18)',
+      accent: '#49b885',
+      inputBg: 'rgba(15, 24, 21, 0.9)',
+      shadow: '0 14px 38px rgba(4, 16, 12, 0.46), 0 3px 10px rgba(4, 16, 12, 0.26)',
+    },
+  },
+];
+
+const MENU_THEME_MAP = Object.fromEntries(MENU_THEME_PRESETS.map((t) => [t.id, t]));
 
 const ICON_PRESETS = [
   'fa-solid fa-bolt',
@@ -278,6 +380,7 @@ function buildDefaultState() {
     allowBlankArea: true,
     hapticFeedback: true,
     menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
+    menuTheme: 'auto', // 'auto' | 'graphite' | 'paper' | 'warm-cream' | 'midnight' | 'rose-mist' | 'forest-dark'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
     iconOnly: false, // true = pure icon mode (hide all text labels)
     menuFontSize: 14,
@@ -315,6 +418,7 @@ const PERSIST_KEYS = [
   'allowBlankArea',
   'hapticFeedback',
   'menuStyle',
+  'menuTheme',
   'menuDirection',
   'iconOnly',
   'menuFontSize',
@@ -629,15 +733,14 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   max-height: min(76dvh, 520px);
   padding: 7px;
   border-radius: 16px;
-  background: rgb(from var(--SmartThemeChatTintColor, #1e1f24) r g b / 0.96);
+  background: var(--stqm-bg, rgba(34, 36, 44, 0.96));
   backdrop-filter: blur(18px) saturate(1.15);
   -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.18)) 80%, transparent);
+  border: 1px solid var(--stqm-border, rgba(255, 255, 255, 0.16));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 14px 38px rgba(0, 0, 0, 0.36),
-    0 3px 10px rgba(0, 0, 0, 0.2);
-  color: var(--SmartThemeBodyColor, #eaeaea);
+    var(--stqm-shadow, 0 14px 38px rgba(0, 0, 0, 0.36), 0 3px 10px rgba(0, 0, 0, 0.2));
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
   font-family: inherit;
   user-select: none;
   -webkit-user-select: none;
@@ -666,8 +769,8 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-context-menu .stqm-dock-item {
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 7%, transparent);
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--stqm-fg, #fff) 8%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 6%, transparent);
   color: inherit;
   border-radius: 11px;
   padding: 8px 4px 6px;
@@ -698,8 +801,8 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-context-menu .stqm-dock-item:hover,
 #stqm-context-menu .stqm-dock-item:active {
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 18%, transparent);
-  border-color: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 35%, transparent);
+  background: color-mix(in srgb, var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff)) 18%, transparent);
+  border-color: color-mix(in srgb, var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff)) 38%, transparent);
 }
 
 #stqm-context-menu .stqm-dock-item:active {
@@ -724,7 +827,7 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 #stqm-context-menu .stqm-sep {
   height: 1px;
   margin: 6px 4px;
-  background: color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.14)) 65%, transparent);
+  background: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.14)) 75%, transparent);
   flex-shrink: 0;
 }
 
@@ -782,7 +885,7 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-context-menu .stqm-list-item:hover,
 #stqm-context-menu .stqm-list-item:active {
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 11%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 11%, transparent);
 }
 
 /* Pure icon-only compact mode */
@@ -827,7 +930,7 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item:hover,
 #stqm-context-menu.stqm-layout-ios-sheet .stqm-dock-item:active {
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 10%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 10%, transparent);
 }
 
 #stqm-context-menu.stqm-layout-ios-sheet .stqm-ios-list {
@@ -847,13 +950,13 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   right: 11px;
   bottom: 0;
   height: 1px;
-  background: color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.12)) 45%, transparent);
+  background: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.12)) 55%, transparent);
 }
 
 #stqm-context-menu.stqm-layout-ios-sheet .stqm-sep-strong {
   height: 4px;
   margin: 4px -6px;
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 6%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 6%, transparent);
 }
 
 /* === Layout: Minimal Horizontal Capsule Bar (WeRead / Safari style) === */
@@ -898,7 +1001,7 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 #stqm-context-menu .stqm-capsule-btn:hover,
 #stqm-context-menu .stqm-capsule-btn:active {
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 13%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 13%, transparent);
 }
 
 #stqm-context-menu .stqm-capsule-btn:active {
@@ -936,17 +1039,90 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 .stqm-panel {
   width: 100%;
   max-width: 440px;
-  background: rgb(from var(--SmartThemeChatTintColor, #1e1f24) r g b / 0.98);
-  border: 1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.18));
+  background: var(--stqm-panel-bg, rgba(30, 32, 40, 0.98));
+  border: 1px solid var(--stqm-border, rgba(255, 255, 255, 0.18));
   border-radius: 14px;
-  color: var(--SmartThemeBodyColor, #eaeaea);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
+  box-shadow: var(--stqm-shadow, 0 18px 48px rgba(0, 0, 0, 0.45));
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
   transform: translate3d(0, 8px, 0) scale(0.97);
   transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.stqm-modal-overlay .stqm-btn {
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 10%, transparent);
+}
+
+.stqm-modal-overlay .stqm-btn-ghost {
+  border-color: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.2)) 85%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 6%, transparent);
+}
+
+.stqm-modal-overlay .stqm-btn-ghost:hover {
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 14%, transparent);
+}
+
+.stqm-modal-overlay .stqm-btn-primary,
+.stqm-modal-overlay .stqm-btn-ghost.is-active,
+.stqm-modal-overlay .stqm-tab-btn.is-active,
+.stqm-modal-overlay .stqm-icon-pick-btn.is-selected {
+  background: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+  color: #fff;
+}
+
+.stqm-modal-overlay .stqm-btn-danger {
+  background: #d94848;
+  color: #fff;
+}
+
+.stqm-modal-overlay .stqm-icon-btn {
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
+}
+
+.stqm-modal-overlay .stqm-icon-btn:hover {
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 12%, transparent);
+}
+
+.stqm-modal-overlay .stqm-input,
+.stqm-modal-overlay .stqm-textarea,
+.stqm-modal-overlay .stqm-select {
+  border-color: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.2)) 90%, transparent);
+  background: var(--stqm-input-bg, color-mix(in srgb, var(--stqm-fg, #fff) 8%, transparent));
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
+}
+
+.stqm-modal-overlay .stqm-input:focus,
+.stqm-modal-overlay .stqm-textarea:focus,
+.stqm-modal-overlay .stqm-select:focus {
+  border-color: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+}
+
+.stqm-modal-overlay .stqm-dialog-header,
+.stqm-modal-overlay .stqm-panel-header,
+.stqm-modal-overlay .stqm-dialog-footer,
+.stqm-modal-overlay .stqm-panel-footer,
+.stqm-modal-overlay .stqm-ed-findbar {
+  border-color: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.16)) 85%, transparent);
+}
+
+.stqm-modal-overlay .stqm-seg-card,
+.stqm-modal-overlay .stqm-icon-pick-btn {
+  border-color: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.16)) 85%, transparent);
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 5%, transparent);
+}
+
+.stqm-modal-overlay .stqm-seg-card.is-editing {
+  border-color: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+  background: color-mix(in srgb, var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff)) 9%, transparent);
+}
+
+.stqm-modal-overlay .stqm-badge,
+.stqm-modal-overlay .stqm-segmented-tabs {
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 10%, transparent);
 }
 
 .stqm-modal-overlay.is-open .stqm-dialog,
@@ -1306,17 +1482,33 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   width: min(360px, calc(100vw - 20px));
   padding: 9px 12px;
   border-radius: 14px;
-  background: rgb(from var(--SmartThemeChatTintColor, #1e1f24) r g b / 0.98);
+  background: var(--stqm-panel-bg, rgba(30, 32, 40, 0.98));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--SmartThemeQuoteColor, #4a9eff);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  color: var(--SmartThemeBodyColor, #eaeaea);
+  border: 1px solid var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+  box-shadow: var(--stqm-shadow, 0 10px 30px rgba(0, 0, 0, 0.45));
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
   box-sizing: border-box;
+}
+
+#stqm-recorder-bar .stqm-btn {
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
+  background: color-mix(in srgb, var(--stqm-fg, #fff) 10%, transparent);
+  border-color: color-mix(in srgb, var(--stqm-border, rgba(255,255,255,0.2)) 80%, transparent);
+}
+
+#stqm-recorder-bar .stqm-btn-primary {
+  background: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+  color: #fff;
+  border-color: transparent;
+}
+
+#stqm-recorder-bar .stqm-icon-btn {
+  color: var(--stqm-fg, var(--SmartThemeBodyColor, #eaeaea));
 }
 
 #stqm-recorder-bar.stqm-recorder-bar.is-docked-top {
@@ -1893,6 +2085,56 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-color: transparent;
 }
 
+/* === Theme Swatch Picker in Settings === */
+#stqm-settings-root .stqm-theme-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#stqm-settings-root .stqm-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+#stqm-settings-root .stqm-theme-chip {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.16)) 75%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 5%, transparent);
+  color: inherit;
+  border-radius: 9px;
+  padding: 6px 8px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+#stqm-settings-root .stqm-theme-chip:hover {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 10%, transparent);
+}
+
+#stqm-settings-root .stqm-theme-chip.is-active {
+  border-color: var(--SmartThemeQuoteColor, #4a9eff);
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 16%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 45%, transparent);
+  font-weight: 600;
+}
+
+#stqm-settings-root .stqm-theme-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  box-sizing: border-box;
+}
+
 @media (max-width: 640px) {
   .stqm-modal-overlay {
     padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -1904,12 +2146,189 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 }
 `;
 
+// === Runtime Theme Engine (Smart Anti-Black Auto Resolution + Built-in Presets) ===
+
+const STQM_THEME_VAR_NAMES = [
+  '--stqm-bg',
+  '--stqm-panel-bg',
+  '--stqm-fg',
+  '--stqm-border',
+  '--stqm-accent',
+  '--stqm-input-bg',
+  '--stqm-shadow',
+];
+
+function parseColorToRgba(cssColor) {
+  if (!cssColor || typeof cssColor !== 'string') return null;
+  const trimmed = cssColor.trim();
+  if (!trimmed || trimmed === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+
+  // Fast path for standard rgb() / rgba()
+  const fast = trimmed.match(/^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+  if (fast) {
+    let a = 1;
+    if (fast[4] !== undefined) {
+      a = fast[4].endsWith('%') ? parseFloat(fast[4]) / 100 : parseFloat(fast[4]);
+    }
+    return { r: parseFloat(fast[1]), g: parseFloat(fast[2]), b: parseFloat(fast[3]), a: Number.isNaN(a) ? 1 : a };
+  }
+
+  // Fallback: resolve arbitrary CSS color (hex, hsl, var(), color-mix) via detached hidden probe
+  let probe = null;
+  try {
+    probe = doc.createElement('span');
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;';
+    probe.style.color = trimmed;
+    doc.body.appendChild(probe);
+    const computed = host.getComputedStyle(probe).color;
+    probe.remove();
+    probe = null;
+    if (!computed) return null;
+    const m = computed.match(/^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i);
+    if (!m) return null;
+    return {
+      r: parseFloat(m[1]),
+      g: parseFloat(m[2]),
+      b: parseFloat(m[3]),
+      a: m[4] !== undefined ? parseFloat(m[4]) : 1,
+    };
+  } catch {
+    if (probe) probe.remove();
+    return null;
+  }
+}
+
+function colorLuminance(rgba) {
+  if (!rgba) return 0.5;
+  return (0.299 * rgba.r + 0.587 * rgba.g + 0.114 * rgba.b) / 255;
+}
+
+function resolveAutoThemeVars() {
+  const rootStyle = host.getComputedStyle(doc.documentElement);
+  const readVar = (name) => (rootStyle.getPropertyValue(name) || '').trim();
+
+  // 1. Determine foreground text color & light/dark theme polarity
+  const rawFg = readVar('--SmartThemeBodyColor');
+  const fgRgba = parseColorToRgba(rawFg);
+  const hasValidFg = Boolean(fgRgba && fgRgba.a >= 0.4);
+  const isLightTheme = hasValidFg ? colorLuminance(fgRgba) < 0.48 : false;
+
+  const fgStr = hasValidFg ? `rgb(${Math.round(fgRgba.r)}, ${Math.round(fgRgba.g)}, ${Math.round(fgRgba.b)})` : (isLightTheme ? '#1f2430' : '#eceef4');
+
+  // 2. Pick the first non-transparent, contrast-safe background color from ST variables
+  //    (Prevents transparent rgba(0,0,0,0) used by many ST themes from turning solid black!)
+  const candidates = [
+    readVar('--SmartThemeChatTintColor'),
+    readVar('--SmartThemeBlurTintColor'),
+    readVar('--SmartThemeBotMesBlurTintColor'),
+    readVar('--SmartThemeUserMesBlurTintColor'),
+    doc.body ? host.getComputedStyle(doc.body).backgroundColor : '',
+  ];
+
+  let chosenBg = null;
+  for (const cand of candidates) {
+    if (!cand) continue;
+    const rgba = parseColorToRgba(cand);
+    if (!rgba || rgba.a < 0.12) continue; // skip transparent / near-transparent
+    const bgLuma = colorLuminance(rgba);
+    // Reject severe polarity mismatch (e.g., black bg under dark text on a light theme)
+    if (isLightTheme && bgLuma < 0.35) continue;
+    if (!isLightTheme && bgLuma > 0.72) continue;
+    chosenBg = rgba;
+    break;
+  }
+
+  let bgStr;
+  let panelBgStr;
+  let inputBgStr;
+  if (chosenBg) {
+    const r = Math.round(chosenBg.r);
+    const g = Math.round(chosenBg.g);
+    const b = Math.round(chosenBg.b);
+    bgStr = `rgba(${r}, ${g}, ${b}, 0.95)`;
+    panelBgStr = `rgba(${r}, ${g}, ${b}, 0.98)`;
+    inputBgStr = isLightTheme
+      ? `rgba(${Math.max(0, r - 14)}, ${Math.max(0, g - 14)}, ${Math.max(0, b - 14)}, 0.92)`
+      : `rgba(${Math.max(0, r - 12)}, ${Math.max(0, g - 12)}, ${Math.max(0, b - 12)}, 0.9)`;
+  } else if (isLightTheme) {
+    // Safe light fallback when ST theme sets all tint variables to transparent
+    bgStr = 'rgba(250, 251, 254, 0.96)';
+    panelBgStr = 'rgba(252, 252, 255, 0.98)';
+    inputBgStr = 'rgba(238, 241, 247, 0.92)';
+  } else {
+    // Safe soft-charcoal fallback (never harsh #000)
+    bgStr = 'rgba(34, 36, 44, 0.96)';
+    panelBgStr = 'rgba(30, 32, 40, 0.98)';
+    inputBgStr = 'rgba(18, 20, 26, 0.9)';
+  }
+
+  // 3. Border & accent
+  const rawBorder = readVar('--SmartThemeBorderColor');
+  const borderRgba = parseColorToRgba(rawBorder);
+  const borderStr =
+    borderRgba && borderRgba.a >= 0.1
+      ? `rgba(${Math.round(borderRgba.r)}, ${Math.round(borderRgba.g)}, ${Math.round(borderRgba.b)}, ${Math.min(0.65, Math.max(0.18, borderRgba.a))})`
+      : isLightTheme
+        ? 'rgba(24, 30, 46, 0.15)'
+        : 'rgba(255, 255, 255, 0.16)';
+
+  const rawAccent = readVar('--SmartThemeQuoteColor');
+  const accentRgba = parseColorToRgba(rawAccent);
+  const accentStr =
+    accentRgba && accentRgba.a >= 0.4
+      ? `rgb(${Math.round(accentRgba.r)}, ${Math.round(accentRgba.g)}, ${Math.round(accentRgba.b)})`
+      : isLightTheme
+        ? '#3b82f6'
+        : '#5b9eff';
+
+  const shadowStr = isLightTheme
+    ? '0 12px 34px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08)'
+    : '0 14px 38px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.24)';
+
+  return {
+    bg: bgStr,
+    panelBg: panelBgStr,
+    fg: fgStr,
+    border: borderStr,
+    accent: accentStr,
+    inputBg: inputBgStr,
+    shadow: shadowStr,
+  };
+}
+
+function applyMenuTheme(themeId) {
+  const id = themeId || store.get().menuTheme || 'auto';
+  const preset = MENU_THEME_MAP[id] || MENU_THEME_MAP.auto;
+  const vars = preset && preset.vars ? preset.vars : resolveAutoThemeVars();
+
+  const root = doc.documentElement;
+  if (!root) return;
+  root.style.setProperty('--stqm-bg', vars.bg);
+  root.style.setProperty('--stqm-panel-bg', vars.panelBg);
+  root.style.setProperty('--stqm-fg', vars.fg);
+  root.style.setProperty('--stqm-border', vars.border);
+  root.style.setProperty('--stqm-accent', vars.accent);
+  root.style.setProperty('--stqm-input-bg', vars.inputBg);
+  root.style.setProperty('--stqm-shadow', vars.shadow);
+}
+
+function clearMenuThemeVars() {
+  const root = doc.documentElement;
+  if (!root) return;
+  for (const name of STQM_THEME_VAR_NAMES) {
+    root.style.removeProperty(name);
+  }
+}
+
 
 // ===== MODULE: modals.js =====
 // Built-in SmartTheme-adaptive modals (zero native confirm/prompt/alert)
 // All overlays stop click/pointer propagation so closing a modal NEVER collapses ST's top-bar Extensions drawer.
 
 function isolateOverlayFromSTDrawer(overlay) {
+  if ((store.get().menuTheme || 'auto') === 'auto') {
+    applyMenuTheme('auto');
+  }
   const stop = (e) => e.stopPropagation();
   overlay.addEventListener('pointerdown', stop);
   overlay.addEventListener('mousedown', stop);
@@ -3892,6 +4311,9 @@ function showContextMenu(clientX, clientY, target) {
     return;
   }
 
+  if ((state.menuTheme || 'auto') === 'auto') {
+    applyMenuTheme('auto');
+  }
   const { menu, backdrop } = ensureMenuElements();
   const isIconOnly = Boolean(state.iconOnly);
   const styleMode = state.menuStyle || 'ios-sheet';
@@ -4261,6 +4683,27 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
         </select>
       </div>
 
+      <div class="stqm-theme-block">
+        <div class="stqm-row-meta">
+          <span class="stqm-row-label">菜单配色主题</span>
+          <span class="stqm-row-desc">跟随酒馆已内置透明底防变黑；若美化配色不协调可直接选内置色</span>
+        </div>
+        <div class="stqm-theme-grid">
+          ${MENU_THEME_PRESETS.map(
+            (t) => `
+              <button
+                type="button"
+                class="stqm-theme-chip ${(s.menuTheme || 'auto') === t.id ? 'is-active' : ''}"
+                data-theme-id="${escapeHtml(t.id)}"
+              >
+                <span class="stqm-theme-dot" style="background:${t.swatchBg};border-color:${t.swatchBorder};"></span>
+                <span>${escapeHtml(t.name)}</span>
+              </button>
+            `
+          ).join('')}
+        </div>
+      </div>
+
       <div class="stqm-field-row">
         <span class="stqm-row-label">菜单弹出方向</span>
         <select class="stqm-select stqm-select-compact" data-select="menuDirection">
@@ -4358,6 +4801,17 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
     });
   });
 
+  contentEl.querySelectorAll('.stqm-theme-chip[data-theme-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const themeId = btn.dataset.themeId;
+      store.update({ menuTheme: themeId });
+      applyMenuTheme(themeId);
+      contentEl.querySelectorAll('.stqm-theme-chip').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.themeId === themeId);
+      });
+    });
+  });
+
   contentEl.querySelector('.stqm-btn-update').addEventListener('click', async () => {
     const loader = host[LOADER_SYM];
     if (loader && typeof loader.checkAndReload === 'function') {
@@ -4378,6 +4832,7 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
     });
     if (!ok) return;
     store.reset();
+    applyMenuTheme();
     applyNativeMenuFilters();
     applyFullscreenMode(false, false);
     if (typeof onRerender === 'function') onRerender();
@@ -5379,11 +5834,13 @@ function bootstrap() {
   host[RUNTIME_SYM] = disposeRuntime;
   window.addEventListener('unload', disposeRuntime, { once: true });
 
-  // Inject styles
+  // Inject styles & apply theme
   trackStyle('stqm-main-style', STQM_CSS);
+  addCleanup(clearMenuThemeVars);
 
-  // Restore persisted fullscreen mode if enabled
+  // Restore persisted theme & fullscreen mode
   const initState = store.get();
+  applyMenuTheme(initState.menuTheme);
   if (initState.fullscreenEnabled) {
     applyFullscreenMode(true, initState.fullscreenHideSendForm);
   }
@@ -5397,6 +5854,7 @@ function bootstrap() {
   store.hydrateFromIDB().then((hydrated) => {
     if (!hydrated || lifecycle.disposed) return;
     const latest = store.get();
+    applyMenuTheme(latest.menuTheme);
     applyFullscreenMode(latest.fullscreenEnabled, latest.fullscreenHideSendForm);
     applyNativeMenuFilters();
     mountSettingsDrawer();

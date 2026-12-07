@@ -13,11 +13,13 @@ function bootstrap() {
   host[RUNTIME_SYM] = disposeRuntime;
   window.addEventListener('unload', disposeRuntime, { once: true });
 
-  // Inject styles
+  // Inject styles & apply theme
   trackStyle('stqm-main-style', STQM_CSS);
+  addCleanup(clearMenuThemeVars);
 
-  // Restore persisted fullscreen mode if enabled
+  // Restore persisted theme & fullscreen mode
   const initState = store.get();
+  applyMenuTheme(initState.menuTheme);
   if (initState.fullscreenEnabled) {
     applyFullscreenMode(true, initState.fullscreenHideSendForm);
   }
@@ -31,6 +33,7 @@ function bootstrap() {
   store.hydrateFromIDB().then((hydrated) => {
     if (!hydrated || lifecycle.disposed) return;
     const latest = store.get();
+    applyMenuTheme(latest.menuTheme);
     applyFullscreenMode(latest.fullscreenEnabled, latest.fullscreenHideSendForm);
     applyNativeMenuFilters();
     mountSettingsDrawer();
