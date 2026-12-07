@@ -11,17 +11,26 @@ const SRC_DIR = path.join(ROOT, 'src');
 const DIST_DIR = path.join(ROOT, 'dist');
 
 const MODULE_ORDER = [
+  // Core infrastructure
   'constants.js',
   'host.js',
   'store.js',
+  // Shared UI & styling
   'styles.js',
   'modals.js',
+  // Feature modules
   'native-menus.js',
   'editor.js',
   'picker.js',
   'actions.js',
   'context-menu.js',
+  // Settings drawer (modular tabs + shell)
+  'settings-general.js',
+  'settings-items.js',
+  'settings-native.js',
+  'settings-custom.js',
   'settings-panel.js',
+  // Entry point
   'index.js',
 ];
 

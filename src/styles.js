@@ -970,46 +970,11 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   white-space: nowrap;
 }
 
-#stqm-settings-root .stqm-item-quick-bar {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  padding: 0 2px;
-}
-
 #stqm-settings-root .stqm-select-compact {
   width: auto;
   min-width: 132px;
   padding: 5px 8px;
   font-size: 12.5px;
-}
-
-#stqm-settings-root .stqm-slider-block {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-#stqm-settings-root .stqm-slider-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-#stqm-settings-root .stqm-pill-val {
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 20%, transparent);
-  color: var(--SmartThemeBodyColor, #eaeaea);
-}
-
-#stqm-settings-root .stqm-range {
-  width: 100%;
-  accent-color: var(--SmartThemeQuoteColor, #4a9eff);
-  cursor: pointer;
-  margin: 0;
 }
 
 #stqm-settings-root .stqm-set-footer {
@@ -1032,31 +997,6 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 #stqm-settings-root .stqm-set-footer-btns {
   display: flex;
   gap: 6px;
-}
-
-#stqm-settings-root .stqm-filter-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-#stqm-settings-root .stqm-filter-pill {
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.16)) 70%, transparent);
-  background: transparent;
-  color: inherit;
-  border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 11px;
-  cursor: pointer;
-  opacity: 0.78;
-}
-
-#stqm-settings-root .stqm-filter-pill.is-active {
-  background: var(--SmartThemeQuoteColor, #4a9eff);
-  color: #fff;
-  border-color: transparent;
-  opacity: 1;
 }
 
 #stqm-settings-root .stqm-hint-bar {
