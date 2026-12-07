@@ -17,7 +17,6 @@ const MODULE_ORDER = [
   'styles.js',
   'modals.js',
   'native-menus.js',
-  'message-manager.js',
   'editor.js',
   'picker.js',
   'actions.js',

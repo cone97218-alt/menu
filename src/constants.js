@@ -74,21 +74,13 @@ const BUILTIN_ITEMS = [
     category: 'tools',
     isDanger: true,
   },
-  {
-    id: 'manageMessages',
-    label: '批量管理消息',
-    shortLabel: '管理',
-    icon: 'fa-solid fa-list-check',
-    scope: 'global',
-    category: 'tools',
-  },
 ];
 
 const BUILTIN_MAP = Object.fromEntries(BUILTIN_ITEMS.map((item) => [item.id, item]));
 
 const CATEGORY_LABELS = {
   quick: '快捷视图与回复切换',
-  tools: '增强编辑与管理工具',
+  tools: '增强编辑与删除',
 };
 
 const ICON_PRESETS = [

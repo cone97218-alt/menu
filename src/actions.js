@@ -153,14 +153,9 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         if (typeof stCtx.deleteMessage === 'function') {
           await stCtx.deleteMessage(mesId, undefined, false);
         } else {
-          await deleteMessagesBatch([mesId]);
+          await runSlashCommand(`/del ${mesId}`);
         }
         notify('success', `已删除第 #${mesId} 楼消息`);
-        break;
-      }
-
-      case 'manageMessages': {
-        openMessageManagerModal(mesId);
         break;
       }
 

@@ -374,11 +374,6 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-.stqm-manager-panel {
-  max-width: 640px;
-  height: min(82dvh, 660px);
-}
-
 .stqm-editor-panel {
   max-width: 820px;
   height: min(88dvh, 760px);
@@ -552,109 +547,6 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 .stqm-textarea:focus,
 .stqm-select:focus {
   border-color: var(--SmartThemeQuoteColor, #4a9eff);
-}
-
-/* === Batch Message Manager === */
-.stqm-mgr-toolbar {
-  padding: 10px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.12)) 60%, transparent);
-}
-
-.stqm-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.stqm-search-wrap i {
-  position: absolute;
-  left: 10px;
-  opacity: 0.6;
-  font-size: 12px;
-}
-
-.stqm-search-wrap .stqm-input {
-  padding-left: 30px;
-}
-
-.stqm-mgr-quick-btns,
-.stqm-mgr-footer-left {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.stqm-mgr-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stqm-mgr-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 13px;
-  transition: background 120ms ease;
-}
-
-.stqm-mgr-row:hover {
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 7%, transparent);
-}
-
-.stqm-mgr-row.is-selected {
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 18%, transparent);
-}
-
-.stqm-mgr-row.is-range-start {
-  outline: 2px solid var(--SmartThemeQuoteColor, #4a9eff);
-}
-
-.stqm-mgr-row.is-hidden .stqm-mgr-preview {
-  text-decoration: line-through;
-  opacity: 0.6;
-}
-
-.stqm-mgr-id {
-  font-weight: 600;
-  opacity: 0.75;
-  flex-shrink: 0;
-}
-
-.stqm-mgr-name {
-  font-weight: 500;
-  flex-shrink: 0;
-  max-width: 90px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stqm-tag-hidden {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 12%, transparent);
-  flex-shrink: 0;
-}
-
-.stqm-mgr-preview {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.85;
 }
 
 /* === Enhanced Dual-Mode Editor === */
@@ -1485,7 +1377,6 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   .stqm-modal-overlay {
     padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));
   }
-  .stqm-manager-panel,
   .stqm-editor-panel {
     height: 92dvh;
     max-width: 100%;

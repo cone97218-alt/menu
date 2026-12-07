@@ -40,7 +40,6 @@ function bootstrap() {
   host.STQuickMenu = {
     version: BUILD_HASH,
     openEditor: openEnhancedEditor,
-    openMessageManager: openMessageManagerModal,
     hideMenu: hideContextMenu,
     rescanNativeMenus: applyNativeMenuFilters,
     dispose: disposeRuntime,
