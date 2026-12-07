@@ -105,7 +105,18 @@ function buildContextMenuEntries(ctxInfo) {
   );
   const aliases = state.nativeAliases || {};
   const nativeIcons = state.nativeCustomIcons || {};
-  const textMode = state.menuTextMode || 'compact';
+
+  // Helper: resolve "StateA|StateB" dual-state custom label
+  const pickDualLabel = (customStr, isAltState, defaultNormal, defaultAlt) => {
+    if (customStr && customStr.trim()) {
+      if (customStr.includes('|')) {
+        const [a, b] = customStr.split('|').map((s) => s.trim());
+        return isAltState ? (b || a || defaultAlt) : (a || defaultNormal);
+      }
+      return customStr.trim();
+    }
+    return isAltState ? defaultAlt : defaultNormal;
+  };
 
   const pushEntry = (tok, entry) => {
     if (isHybrid && isTokenInGrid(state, tok)) {
@@ -123,28 +134,28 @@ function buildContextMenuEntries(ctxInfo) {
       if (meta.scope === 'message' && !hasMessage) continue;
       if (meta.scope === 'latestAi' && !isLatestAi) continue;
 
-      let label = meta.label;
-      let shortLabel = meta.shortLabel || meta.label;
-      let icon = meta.icon;
+      const customLbl = state.customLabels && state.customLabels[id];
+      const customIco = state.customIcons && state.customIcons[id];
+
+      let displayLabel = customLbl || meta.shortLabel || meta.label;
+      let displayIcon = customIco || meta.icon;
+      let tooltip = meta.label;
 
       if (id === 'fullscreen') {
         const fs = state.fullscreenEnabled;
-        label = fs ? '退出全屏' : '全屏模式';
-        shortLabel = fs ? '退出' : '全屏';
-        icon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+        displayLabel = pickDualLabel(customLbl, fs, '全屏', '退出');
+        tooltip = fs ? '退出全屏' : '全屏模式';
+        if (!customIco) {
+          displayIcon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+        }
       }
-
-      const customLbl = state.customLabels && state.customLabels[id];
-      const customIco = state.customIcons && state.customIcons[id];
-      const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
-      const dockText = customLbl ? customLbl : shortLabel;
 
       pushEntry(tok, {
         id: tok,
-        label: listText,
-        shortLabel: dockText,
-        tooltip: label,
-        icon: customIco || icon,
+        label: displayLabel,
+        shortLabel: displayLabel,
+        tooltip,
+        icon: displayIcon,
         isDanger: !!meta.isDanger,
         onClick: () => executeBuiltinAction(id, ctxInfo),
       });
@@ -156,17 +167,21 @@ function buildContextMenuEntries(ctxInfo) {
 
       let displayLabel = aliases[aliasKey] || mItem.label;
       let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+      let tooltip = displayLabel;
 
       if (mItem.key === 'smart:toggle_hide') {
-        if (!aliases[aliasKey]) displayLabel = isCurrentHidden ? '显示' : '隐藏';
-        if (!nativeIcons[aliasKey]) displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+        displayLabel = pickDualLabel(aliases[aliasKey], isCurrentHidden, '隐藏', '显示');
+        tooltip = isCurrentHidden ? '显示消息' : '隐藏消息';
+        if (!nativeIcons[aliasKey]) {
+          displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+        }
       }
 
       pushEntry(tok, {
         id: tok,
         label: displayLabel,
         shortLabel: displayLabel,
-        tooltip: displayLabel,
+        tooltip,
         icon: displayIcon,
         isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
         onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
@@ -232,7 +247,7 @@ function showContextMenu(clientX, clientY, target) {
   }
 
   const { menu, backdrop } = ensureMenuElements();
-  const isIconOnly = state.menuTextMode === 'icon-only';
+  const isIconOnly = Boolean(state.iconOnly);
   const styleMode = state.menuStyle || 'ios-sheet';
   menu.innerHTML = '';
   menu.style.fontSize = `${state.menuFontSize || 14}px`;

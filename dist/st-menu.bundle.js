@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: bc3da4885c | 2026-12-07T03:01:27.089Z */
+/* ST Quick Menu Bundle | Build: 17c5c17e88 | 2026-12-07T03:12:34.169Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "bc3da4885c";
-  const BUILD_TIME = "2026-12-07T03:01:27.089Z";
+  const BUILD_HASH = "17c5c17e88";
+  const BUILD_TIME = "2026-12-07T03:12:34.169Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -277,7 +277,7 @@ function buildDefaultState() {
     allowBlankArea: true,
     menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
-    menuTextMode: 'compact', // 'compact' | 'full' | 'icon-only'
+    iconOnly: false, // true = pure icon mode (hide all text labels)
     menuFontSize: 14,
     smartFlipDock: true,
     fullscreenEnabled: false,
@@ -313,7 +313,7 @@ const PERSIST_KEYS = [
   'allowBlankArea',
   'menuStyle',
   'menuDirection',
-  'menuTextMode',
+  'iconOnly',
   'menuFontSize',
   'smartFlipDock',
   'fullscreenEnabled',
@@ -4114,7 +4114,18 @@ function buildContextMenuEntries(ctxInfo) {
   );
   const aliases = state.nativeAliases || {};
   const nativeIcons = state.nativeCustomIcons || {};
-  const textMode = state.menuTextMode || 'compact';
+
+  // Helper: resolve "StateA|StateB" dual-state custom label
+  const pickDualLabel = (customStr, isAltState, defaultNormal, defaultAlt) => {
+    if (customStr && customStr.trim()) {
+      if (customStr.includes('|')) {
+        const [a, b] = customStr.split('|').map((s) => s.trim());
+        return isAltState ? (b || a || defaultAlt) : (a || defaultNormal);
+      }
+      return customStr.trim();
+    }
+    return isAltState ? defaultAlt : defaultNormal;
+  };
 
   const pushEntry = (tok, entry) => {
     if (isHybrid && isTokenInGrid(state, tok)) {
@@ -4132,28 +4143,28 @@ function buildContextMenuEntries(ctxInfo) {
       if (meta.scope === 'message' && !hasMessage) continue;
       if (meta.scope === 'latestAi' && !isLatestAi) continue;
 
-      let label = meta.label;
-      let shortLabel = meta.shortLabel || meta.label;
-      let icon = meta.icon;
+      const customLbl = state.customLabels && state.customLabels[id];
+      const customIco = state.customIcons && state.customIcons[id];
+
+      let displayLabel = customLbl || meta.shortLabel || meta.label;
+      let displayIcon = customIco || meta.icon;
+      let tooltip = meta.label;
 
       if (id === 'fullscreen') {
         const fs = state.fullscreenEnabled;
-        label = fs ? '退出全屏' : '全屏模式';
-        shortLabel = fs ? '退出' : '全屏';
-        icon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+        displayLabel = pickDualLabel(customLbl, fs, '全屏', '退出');
+        tooltip = fs ? '退出全屏' : '全屏模式';
+        if (!customIco) {
+          displayIcon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+        }
       }
-
-      const customLbl = state.customLabels && state.customLabels[id];
-      const customIco = state.customIcons && state.customIcons[id];
-      const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
-      const dockText = customLbl ? customLbl : shortLabel;
 
       pushEntry(tok, {
         id: tok,
-        label: listText,
-        shortLabel: dockText,
-        tooltip: label,
-        icon: customIco || icon,
+        label: displayLabel,
+        shortLabel: displayLabel,
+        tooltip,
+        icon: displayIcon,
         isDanger: !!meta.isDanger,
         onClick: () => executeBuiltinAction(id, ctxInfo),
       });
@@ -4165,17 +4176,21 @@ function buildContextMenuEntries(ctxInfo) {
 
       let displayLabel = aliases[aliasKey] || mItem.label;
       let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+      let tooltip = displayLabel;
 
       if (mItem.key === 'smart:toggle_hide') {
-        if (!aliases[aliasKey]) displayLabel = isCurrentHidden ? '显示' : '隐藏';
-        if (!nativeIcons[aliasKey]) displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+        displayLabel = pickDualLabel(aliases[aliasKey], isCurrentHidden, '隐藏', '显示');
+        tooltip = isCurrentHidden ? '显示消息' : '隐藏消息';
+        if (!nativeIcons[aliasKey]) {
+          displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+        }
       }
 
       pushEntry(tok, {
         id: tok,
         label: displayLabel,
         shortLabel: displayLabel,
-        tooltip: displayLabel,
+        tooltip,
         icon: displayIcon,
         isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
         onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
@@ -4241,7 +4256,7 @@ function showContextMenu(clientX, clientY, target) {
   }
 
   const { menu, backdrop } = ensureMenuElements();
-  const isIconOnly = state.menuTextMode === 'icon-only';
+  const isIconOnly = Boolean(state.iconOnly);
   const styleMode = state.menuStyle || 'ios-sheet';
   menu.innerHTML = '';
   menu.style.fontSize = `${state.menuFontSize || 14}px`;
@@ -4653,15 +4668,6 @@ function mountSettingsDrawer() {
         </div>
 
         <div class="stqm-field-row">
-          <span class="stqm-row-label">菜单文字显示</span>
-          <select class="stqm-select stqm-select-compact" data-select="menuTextMode">
-            <option value="compact" ${s.menuTextMode === 'compact' ? 'selected' : ''}>精简短字 (2~3字)</option>
-            <option value="full" ${s.menuTextMode === 'full' ? 'selected' : ''}>完整名称</option>
-            <option value="icon-only" ${s.menuTextMode === 'icon-only' ? 'selected' : ''}>纯图标 (不显示文字)</option>
-          </select>
-        </div>
-
-        <div class="stqm-field-row">
           <span class="stqm-row-label">菜单弹出方向</span>
           <select class="stqm-select stqm-select-compact" data-select="menuDirection">
             <option value="auto" ${s.menuDirection === 'auto' ? 'selected' : ''}>智能自动 (推荐)</option>
@@ -4679,6 +4685,14 @@ function mountSettingsDrawer() {
             <span class="stqm-num-unit">px</span>
           </div>
         </div>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">仅显示图标（隐藏文字）</span>
+            <span class="stqm-row-desc">开启后菜单变为纯图标紧凑形态</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="iconOnly" ${s.iconOnly ? 'checked' : ''} />
+        </label>
 
         <label class="stqm-switch-row">
           <div class="stqm-row-meta">
@@ -5059,12 +5073,15 @@ function mountSettingsDrawer() {
         if (tok.startsWith('builtin:')) {
           const id = tok.slice(8);
           const meta = BUILTIN_MAP[id];
+          const isDual = id === 'fullscreen';
           const res = await openIconLabelDialog({
             title: '自定义图标与文字',
-            subtitle: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
+            subtitle: isDual
+              ? `动态双态项：可用 | 分隔两种状态（如：全屏|退出），留空恢复默认动态文字与图标`
+              : `原功能：${meta.label}（默认：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
             defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
             defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
-            placeholder: '输入自定义短字',
+            placeholder: isDual ? '例如：全屏|退出（留空默认）' : '输入自定义文字',
           });
           if (!res) return;
           const latest = store.get();
@@ -5079,12 +5096,15 @@ function mountSettingsDrawer() {
           const aliasKey = tok.slice(7);
           const m = (cur.mirroredNativeItems || []).find((x) => `${x.source}::${x.key}` === aliasKey);
           if (!m) return;
+          const isDualHide = m.key === 'smart:toggle_hide';
           const res = await openIconLabelDialog({
             title: '自定义图标与文字',
-            subtitle: `原项：${m.label}（文字留空恢复默认）`,
+            subtitle: isDualHide
+              ? `动态双态项：可用 | 分隔两种状态（如：隐藏|显示），留空则随消息状态自动切换图标与文字`
+              : `原项：${m.label}（文字留空恢复默认）`,
             defaultLabel: (cur.nativeAliases && cur.nativeAliases[aliasKey]) || '',
             defaultIcon: (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece',
-            placeholder: '输入简短名称',
+            placeholder: isDualHide ? '例如：隐藏|显示（留空默认）' : '输入简短名称',
           });
           if (!res) return;
           const latest = store.get();
@@ -5092,7 +5112,7 @@ function mountSettingsDrawer() {
           const nextIcons = { ...(latest.nativeCustomIcons || {}) };
           if (res.label) nextAliases[aliasKey] = res.label;
           else delete nextAliases[aliasKey];
-          if (res.icon) nextIcons[aliasKey] = res.icon;
+          if (res.icon && res.icon !== m.icon) nextIcons[aliasKey] = res.icon;
           else delete nextIcons[aliasKey];
           store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
         } else if (tok.startsWith('custom:')) {

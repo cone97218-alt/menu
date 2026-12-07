@@ -9,7 +9,7 @@ function buildDefaultState() {
     allowBlankArea: true,
     menuStyle: 'ios-sheet', // 'ios-sheet' | 'capsule-bar' | 'hybrid' | 'hybrid-2col' | 'list'
     menuDirection: 'auto', // 'auto' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
-    menuTextMode: 'compact', // 'compact' | 'full' | 'icon-only'
+    iconOnly: false, // true = pure icon mode (hide all text labels)
     menuFontSize: 14,
     smartFlipDock: true,
     fullscreenEnabled: false,
@@ -45,7 +45,7 @@ const PERSIST_KEYS = [
   'allowBlankArea',
   'menuStyle',
   'menuDirection',
-  'menuTextMode',
+  'iconOnly',
   'menuFontSize',
   'smartFlipDock',
   'fullscreenEnabled',

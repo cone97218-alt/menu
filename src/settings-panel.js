@@ -101,15 +101,6 @@ function mountSettingsDrawer() {
         </div>
 
         <div class="stqm-field-row">
-          <span class="stqm-row-label">菜单文字显示</span>
-          <select class="stqm-select stqm-select-compact" data-select="menuTextMode">
-            <option value="compact" ${s.menuTextMode === 'compact' ? 'selected' : ''}>精简短字 (2~3字)</option>
-            <option value="full" ${s.menuTextMode === 'full' ? 'selected' : ''}>完整名称</option>
-            <option value="icon-only" ${s.menuTextMode === 'icon-only' ? 'selected' : ''}>纯图标 (不显示文字)</option>
-          </select>
-        </div>
-
-        <div class="stqm-field-row">
           <span class="stqm-row-label">菜单弹出方向</span>
           <select class="stqm-select stqm-select-compact" data-select="menuDirection">
             <option value="auto" ${s.menuDirection === 'auto' ? 'selected' : ''}>智能自动 (推荐)</option>
@@ -127,6 +118,14 @@ function mountSettingsDrawer() {
             <span class="stqm-num-unit">px</span>
           </div>
         </div>
+
+        <label class="stqm-switch-row">
+          <div class="stqm-row-meta">
+            <span class="stqm-row-label">仅显示图标（隐藏文字）</span>
+            <span class="stqm-row-desc">开启后菜单变为纯图标紧凑形态</span>
+          </div>
+          <input type="checkbox" class="stqm-toggle-input" data-bind="iconOnly" ${s.iconOnly ? 'checked' : ''} />
+        </label>
 
         <label class="stqm-switch-row">
           <div class="stqm-row-meta">
@@ -507,12 +506,15 @@ function mountSettingsDrawer() {
         if (tok.startsWith('builtin:')) {
           const id = tok.slice(8);
           const meta = BUILTIN_MAP[id];
+          const isDual = id === 'fullscreen';
           const res = await openIconLabelDialog({
             title: '自定义图标与文字',
-            subtitle: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
+            subtitle: isDual
+              ? `动态双态项：可用 | 分隔两种状态（如：全屏|退出），留空恢复默认动态文字与图标`
+              : `原功能：${meta.label}（默认：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
             defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
             defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
-            placeholder: '输入自定义短字',
+            placeholder: isDual ? '例如：全屏|退出（留空默认）' : '输入自定义文字',
           });
           if (!res) return;
           const latest = store.get();
@@ -527,12 +529,15 @@ function mountSettingsDrawer() {
           const aliasKey = tok.slice(7);
           const m = (cur.mirroredNativeItems || []).find((x) => `${x.source}::${x.key}` === aliasKey);
           if (!m) return;
+          const isDualHide = m.key === 'smart:toggle_hide';
           const res = await openIconLabelDialog({
             title: '自定义图标与文字',
-            subtitle: `原项：${m.label}（文字留空恢复默认）`,
+            subtitle: isDualHide
+              ? `动态双态项：可用 | 分隔两种状态（如：隐藏|显示），留空则随消息状态自动切换图标与文字`
+              : `原项：${m.label}（文字留空恢复默认）`,
             defaultLabel: (cur.nativeAliases && cur.nativeAliases[aliasKey]) || '',
             defaultIcon: (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece',
-            placeholder: '输入简短名称',
+            placeholder: isDualHide ? '例如：隐藏|显示（留空默认）' : '输入简短名称',
           });
           if (!res) return;
           const latest = store.get();
@@ -540,7 +545,7 @@ function mountSettingsDrawer() {
           const nextIcons = { ...(latest.nativeCustomIcons || {}) };
           if (res.label) nextAliases[aliasKey] = res.label;
           else delete nextAliases[aliasKey];
-          if (res.icon) nextIcons[aliasKey] = res.icon;
+          if (res.icon && res.icon !== m.icon) nextIcons[aliasKey] = res.icon;
           else delete nextIcons[aliasKey];
           store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
         } else if (tok.startsWith('custom:')) {
