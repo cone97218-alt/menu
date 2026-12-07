@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 7a0a15b78d | 2026-12-06T21:22:25.092Z */
+/* ST Quick Menu Bundle | Build: fea1bcbc23 | 2026-12-07T02:57:16.112Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "7a0a15b78d";
-  const BUILD_TIME = "2026-12-06T21:22:25.092Z";
+  const BUILD_HASH = "fea1bcbc23";
+  const BUILD_TIME = "2026-12-07T02:57:16.112Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -90,20 +90,40 @@ const CATEGORY_LABELS = {
 
 const ICON_PRESETS = [
   'fa-solid fa-bolt',
-  'fa-solid fa-code',
+  'fa-solid fa-star',
+  'fa-solid fa-heart',
+  'fa-solid fa-bookmark',
+  'fa-solid fa-pen',
+  'fa-solid fa-file-pen',
+  'fa-solid fa-bars-staggered',
+  'fa-solid fa-copy',
+  'fa-regular fa-eye',
+  'fa-regular fa-eye-slash',
+  'fa-regular fa-trash-can',
+  'fa-solid fa-rotate-right',
+  'fa-solid fa-play',
+  'fa-solid fa-stop',
+  'fa-solid fa-chevron-left',
+  'fa-solid fa-chevron-right',
+  'fa-solid fa-expand',
+  'fa-solid fa-compress',
+  'fa-solid fa-code-branch',
+  'fa-solid fa-flag',
+  'fa-solid fa-comments',
+  'fa-solid fa-clock-rotate-left',
+  'fa-solid fa-list-check',
+  'fa-solid fa-wand-magic-sparkles',
   'fa-solid fa-plug',
   'fa-solid fa-palette',
-  'fa-solid fa-wand-magic-sparkles',
-  'fa-solid fa-puzzle-piece',
+  'fa-solid fa-image',
+  'fa-solid fa-language',
+  'fa-solid fa-magnifying-glass',
+  'fa-solid fa-code',
   'fa-solid fa-terminal',
-  'fa-solid fa-star',
-  'fa-solid fa-bookmark',
-  'fa-solid fa-book-open',
-  'fa-solid fa-eye',
   'fa-solid fa-sliders',
   'fa-solid fa-gear',
-  'fa-solid fa-magnifying-glass',
-  'fa-solid fa-comment-dots',
+  'fa-solid fa-book-open',
+  'fa-solid fa-puzzle-piece',
   'fa-solid fa-cube',
 ];
 
@@ -268,12 +288,14 @@ function buildDefaultState() {
     activeBuiltinIds: [],
     gridItems: {},
     customLabels: {},
+    customIcons: {},
     // Native menu filtering: map of native item key -> true (hidden)
     hiddenHamburger: {},
     hiddenWand: {},
     hiddenMesbar: {},
-    // Custom Chinese aliases for native menu items: map of "source::key" -> custom label
+    // Custom Chinese aliases & icons for native menu items: map of "source::key" -> value
     nativeAliases: {},
+    nativeCustomIcons: {},
     // Native menu items mirrored into context menu: array of { key, source, label, icon, selector? }
     mirroredNativeItems: [],
     // Custom buttons: array of { id, label, icon, type: 'slash'|'steps'|'js', scope?, command?, code?, steps?, onlyLastStep?, delayMs? }
@@ -299,10 +321,12 @@ const PERSIST_KEYS = [
   'activeBuiltinIds',
   'gridItems',
   'customLabels',
+  'customIcons',
   'hiddenHamburger',
   'hiddenWand',
   'hiddenMesbar',
   'nativeAliases',
+  'nativeCustomIcons',
   'mirroredNativeItems',
   'customButtons',
   '_updatedAt',
@@ -315,7 +339,16 @@ function mergeWithDefaults(parsed) {
   const merged = { ...defaults };
   for (const key of PERSIST_KEYS) {
     if (parsed[key] !== undefined) {
-      if (key === 'gridItems' || key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'hiddenMesbar' || key === 'nativeAliases' || key === 'customLabels') {
+      if (
+        key === 'gridItems' ||
+        key === 'hiddenHamburger' ||
+        key === 'hiddenWand' ||
+        key === 'hiddenMesbar' ||
+        key === 'nativeAliases' ||
+        key === 'nativeCustomIcons' ||
+        key === 'customLabels' ||
+        key === 'customIcons'
+      ) {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
       } else if (key === 'activeBuiltinIds') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
@@ -1866,6 +1899,56 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-color: transparent;
 }
 
+/* === Unified Icon + Label Picker Dialog === */
+.stqm-icon-dialog {
+  max-width: 420px;
+}
+
+.stqm-il-preview {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 20%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.stqm-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.stqm-icon-pick-btn {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.16)) 70%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 5%, transparent);
+  color: inherit;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.stqm-icon-pick-btn:hover {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 12%, transparent);
+}
+
+.stqm-icon-pick-btn.is-selected {
+  background: var(--SmartThemeQuoteColor, #4a9eff);
+  color: #fff;
+  border-color: transparent;
+}
+
 @media (max-width: 640px) {
   .stqm-modal-overlay {
     padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -1881,6 +1964,15 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 
 // ===== MODULE: modals.js =====
 // Built-in SmartTheme-adaptive modals (zero native confirm/prompt/alert)
+// All overlays stop click/pointer propagation so closing a modal NEVER collapses ST's top-bar Extensions drawer.
+
+function isolateOverlayFromSTDrawer(overlay) {
+  const stop = (e) => e.stopPropagation();
+  overlay.addEventListener('pointerdown', stop);
+  overlay.addEventListener('mousedown', stop);
+  overlay.addEventListener('touchstart', stop, { passive: true });
+  overlay.addEventListener('click', stop);
+}
 
 function openConfirmDialog({
   title = '确认操作',
@@ -1930,6 +2022,7 @@ function openConfirmDialog({
       }
     };
 
+    isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) finish(false);
     });
@@ -1939,7 +2032,6 @@ function openConfirmDialog({
 
     doc.addEventListener('keydown', onKeyDown, true);
     doc.body.appendChild(overlay);
-    // Synchronous reflow to avoid cross-iframe rAF throttling on mobile
     void overlay.offsetWidth;
     overlay.classList.add('is-open');
   });
@@ -2000,6 +2092,7 @@ function openPromptDialog({
       }
     };
 
+    isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) finish(null);
     });
@@ -2015,6 +2108,126 @@ function openPromptDialog({
       input.focus();
       input.select();
     }, 30);
+  });
+}
+
+// Unified Icon + Label Customization Dialog
+function openIconLabelDialog({
+  title = '自定义图标与文字',
+  subtitle = '',
+  defaultLabel = '',
+  defaultIcon = 'fa-solid fa-bolt',
+  placeholder = '留空则恢复默认文字',
+  hideLabelInput = false,
+} = {}) {
+  return new Promise((resolve) => {
+    const overlay = doc.createElement('div');
+    overlay.className = 'stqm-modal-overlay';
+
+    let selectedIcon = defaultIcon || 'fa-solid fa-bolt';
+    const gridHtml = ICON_PRESETS.map(
+      (ic) => `
+        <button type="button" class="stqm-icon-pick-btn ${ic === selectedIcon ? 'is-selected' : ''}" data-ic="${escapeHtml(ic)}" title="${escapeHtml(ic)}">
+          <i class="${escapeHtml(ic)}"></i>
+        </button>
+      `
+    ).join('');
+
+    overlay.innerHTML = `
+      <div class="stqm-dialog stqm-icon-dialog" role="dialog" aria-modal="true">
+        <div class="stqm-dialog-header">
+          <span class="stqm-dialog-title">${escapeHtml(title)}</span>
+          <button type="button" class="stqm-icon-btn stqm-dialog-close" aria-label="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="stqm-dialog-body" style="display:flex;flex-direction:column;gap:12px;">
+          ${subtitle ? `<div class="stqm-row-desc">${escapeHtml(subtitle)}</div>` : ''}
+          ${
+            hideLabelInput
+              ? ''
+              : `<div style="display:flex;flex-direction:column;gap:5px;">
+                   <span class="stqm-row-label">显示文字</span>
+                   <input type="text" class="stqm-input stqm-il-label" placeholder="${escapeHtml(placeholder)}" />
+                 </div>`
+          }
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="stqm-row-label">选择图标</span>
+              <span class="stqm-il-preview"><i class="${escapeHtml(selectedIcon)}"></i></span>
+            </div>
+            <div class="stqm-icon-grid">${gridHtml}</div>
+            <input type="text" class="stqm-input stqm-il-custom-icon" placeholder="或手动输入 Font Awesome 类名，如 fa-solid fa-star" />
+          </div>
+        </div>
+        <div class="stqm-dialog-footer">
+          <button type="button" class="stqm-btn stqm-btn-ghost stqm-dialog-cancel">取消</button>
+          <button type="button" class="stqm-btn stqm-btn-primary stqm-dialog-ok">保存</button>
+        </div>
+      </div>
+    `;
+
+    const labelInput = overlay.querySelector('.stqm-il-label');
+    const customIconInput = overlay.querySelector('.stqm-il-custom-icon');
+    const previewIco = overlay.querySelector('.stqm-il-preview i');
+    if (labelInput) labelInput.value = defaultLabel || '';
+    customIconInput.value = selectedIcon;
+
+    const syncIcon = (ic) => {
+      selectedIcon = ic.trim() || defaultIcon || 'fa-solid fa-bolt';
+      if (previewIco) previewIco.className = selectedIcon;
+      overlay.querySelectorAll('.stqm-icon-pick-btn').forEach((b) => {
+        b.classList.toggle('is-selected', b.dataset.ic === selectedIcon);
+      });
+    };
+
+    overlay.querySelector('.stqm-icon-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.stqm-icon-pick-btn');
+      if (!btn) return;
+      customIconInput.value = btn.dataset.ic;
+      syncIcon(btn.dataset.ic);
+    });
+
+    customIconInput.addEventListener('input', () => {
+      syncIcon(customIconInput.value);
+    });
+
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      doc.removeEventListener('keydown', onKeyDown, true);
+      overlay.classList.remove('is-open');
+      setTimeout(() => overlay.remove(), 140);
+      resolve(result);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish(null);
+      }
+    };
+
+    isolateOverlayFromSTDrawer(overlay);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) finish(null);
+    });
+    overlay.querySelector('.stqm-dialog-close').addEventListener('click', () => finish(null));
+    overlay.querySelector('.stqm-dialog-cancel').addEventListener('click', () => finish(null));
+    overlay.querySelector('.stqm-dialog-ok').addEventListener('click', () => {
+      finish({
+        label: labelInput ? labelInput.value.trim() : defaultLabel,
+        icon: selectedIcon,
+      });
+    });
+
+    doc.addEventListener('keydown', onKeyDown, true);
+    doc.body.appendChild(overlay);
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+    if (labelInput) setTimeout(() => labelInput.focus(), 30);
   });
 }
 
@@ -2167,7 +2380,9 @@ function extractItemMeta(el, source, index) {
   else key = `text:${rawLabel.slice(0, 60)}`;
 
   const aliases = store.get().nativeAliases || {};
+  const customIcons = store.get().nativeCustomIcons || {};
   const customAlias = aliases[`${source}::${key}`];
+  const customIcon = customIcons[`${source}::${key}`];
   const displayLabel = customAlias || translateNativeLabel(rawLabel);
 
   return {
@@ -2175,7 +2390,7 @@ function extractItemMeta(el, source, index) {
     source,
     rawLabel: rawLabel.slice(0, 48),
     label: displayLabel.slice(0, 48),
-    icon,
+    icon: customIcon || icon,
     el,
   };
 }
@@ -2257,6 +2472,7 @@ function scanMesbarButtons() {
   const items = [];
   const seen = new Set();
   const aliases = store.get().nativeAliases || {};
+  const customIcons = store.get().nativeCustomIcons || {};
 
   for (const mesEl of sample) {
     const btns = mesEl.querySelectorAll('.extraMesButtons > .mes_button, .extraMesButtons > button, .extraMesButtons > div, .mes_buttons > .mes_button');
@@ -2264,6 +2480,25 @@ function scanMesbarButtons() {
       if (btn.classList.contains('extraMesButtonsHint')) continue;
       if (btn.classList.contains('mes_edit_done') || btn.classList.contains('mes_edit_cancel')) continue;
       if (btn.classList.contains('mes_edit_delete') || btn.classList.contains('mes_edit_add')) continue;
+
+      // Smart-merge native .mes_hide and .mes_unhide into a single toggle entry
+      if (btn.classList.contains('mes_hide') || btn.classList.contains('mes_unhide')) {
+        const smartKey = 'smart:toggle_hide';
+        if (seen.has(smartKey)) continue;
+        seen.add(smartKey);
+        const displayLabel = aliases[`mesbar::${smartKey}`] || '隐藏/显示消息';
+        const displayIcon = customIcons[`mesbar::${smartKey}`] || 'fa-regular fa-eye-slash';
+        items.push({
+          key: smartKey,
+          source: 'mesbar',
+          selector: '.mes_hide, .mes_unhide',
+          rawLabel: '隐藏/显示消息',
+          label: displayLabel.slice(0, 48),
+          icon: displayIcon,
+          isDanger: false,
+        });
+        continue;
+      }
 
       const selector = extractMesbarSelector(btn);
       if (!selector) continue;
@@ -2277,6 +2512,7 @@ function scanMesbarButtons() {
       const rawLabel = titleAttr || textAttr || firstSpecificClass || selector.replace(/^\./, '');
       const defaultLabel = (firstSpecificClass && MESBAR_CLASS_ZH[firstSpecificClass]) || translateNativeLabel(rawLabel);
       const displayLabel = aliases[`mesbar::${key}`] || defaultLabel;
+      const displayIcon = customIcons[`mesbar::${key}`] || extractFaIcon(btn);
 
       items.push({
         key,
@@ -2284,7 +2520,7 @@ function scanMesbarButtons() {
         selector,
         rawLabel: rawLabel.slice(0, 48),
         label: displayLabel.slice(0, 48),
-        icon: extractFaIcon(btn),
+        icon: displayIcon,
         isDanger: selector === '.mes_del',
       });
     }
@@ -2319,14 +2555,16 @@ function scanNativeMenus() {
 }
 
 function applyMesbarFilterStyle(hiddenMesbar) {
-  const selectors = Object.keys(hiddenMesbar || {})
-    .filter((k) => hiddenMesbar[k] && k.startsWith('sel:'))
-    .map((k) => k.slice(4));
-
-  const css = selectors.length
-    ? selectors.map((sel) => `#chat .mes ${sel} { display: none !important; }`).join('\n')
-    : '';
-  trackStyle('stqm-mesbar-filter-style', css);
+  const rules = [];
+  for (const [k, hidden] of Object.entries(hiddenMesbar || {})) {
+    if (!hidden) continue;
+    if (k === 'smart:toggle_hide') {
+      rules.push('#chat .mes .mes_hide, #chat .mes .mes_unhide { display: none !important; }');
+    } else if (k.startsWith('sel:')) {
+      rules.push(`#chat .mes ${k.slice(4)} { display: none !important; }`);
+    }
+  }
+  trackStyle('stqm-mesbar-filter-style', rules.join('\n'));
 }
 
 function applyNativeMenuFilters() {
@@ -2356,9 +2594,36 @@ function clearNativeMenuFilters() {
   if (st) st.remove();
 }
 
-function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
+async function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
   if (mirrorItem.source === 'mesbar') {
     const mesEl = ctxInfo && ctxInfo.mesEl;
+    const mesId = ctxInfo && ctxInfo.mesId;
+
+    // Smart hide/unhide toggle for merged .mes_hide / .mes_unhide
+    if (mirrorItem.key === 'smart:toggle_hide') {
+      if (!mesEl || mesId == null) {
+        notify('warning', '请在消息上长按以隐藏/显示消息');
+        return false;
+      }
+      const stCtx = getSTContext();
+      const msg = stCtx?.chat?.[mesId];
+      const isHidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+      const targetBtn = mesEl.querySelector(isHidden ? '.mes_unhide' : '.mes_hide');
+      if (targetBtn) {
+        triggerClick(targetBtn);
+        return true;
+      }
+      try {
+        const chatsMod = await importST('/scripts/chats.js');
+        if (chatsMod && typeof chatsMod.hideChatMessageRange === 'function') {
+          await chatsMod.hideChatMessageRange(mesId, mesId, isHidden);
+          return true;
+        }
+      } catch {}
+      notify('warning', '未找到当前楼层的隐藏/显示按钮');
+      return false;
+    }
+
     const selector = mirrorItem.selector || (mirrorItem.key?.startsWith('sel:') ? mirrorItem.key.slice(4) : '');
     if (!mesEl || !selector) {
       notify('warning', `请在消息上长按以使用「${mirrorItem.label || selector}」`);
@@ -3805,6 +4070,7 @@ function buildContextMenuEntries(ctxInfo) {
     }
 
     const customLbl = state.customLabels && state.customLabels[id];
+    const customIco = state.customIcons && state.customIcons[id];
     const textMode = state.menuTextMode || 'compact';
     const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
     const dockText = customLbl ? customLbl : shortLabel;
@@ -3814,7 +4080,7 @@ function buildContextMenuEntries(ctxInfo) {
       label: listText,
       shortLabel: dockText,
       tooltip: label,
-      icon,
+      icon: customIco || icon,
       isDanger: !!meta.isDanger,
       onClick: () => executeBuiltinAction(id, ctxInfo),
     };
@@ -3828,15 +4094,29 @@ function buildContextMenuEntries(ctxInfo) {
 
   // Mirrored native menu items (from Hamburger / Wand / Message More bar)
   const aliases = state.nativeAliases || {};
+  const nativeIcons = state.nativeCustomIcons || {};
   for (const mItem of state.mirroredNativeItems || []) {
     if (mItem.source === 'mesbar' && !hasMessage) continue;
-    const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
+    const aliasKey = `${mItem.source}::${mItem.key}`;
+    let displayLabel = aliases[aliasKey] || mItem.label;
+    let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+
+    // Smart dynamic label/icon for merged hide/unhide toggle
+    if (mItem.key === 'smart:toggle_hide') {
+      if (!aliases[aliasKey]) {
+        displayLabel = isCurrentHidden ? '显示' : '隐藏';
+      }
+      if (!nativeIcons[aliasKey]) {
+        displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+      }
+    }
+
     listEntries.push({
       id: 'mirror_' + mItem.source + '_' + mItem.key,
       label: displayLabel,
       shortLabel: displayLabel,
       tooltip: displayLabel,
-      icon: mItem.icon || 'fa-solid fa-puzzle-piece',
+      icon: displayIcon,
       isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
       onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
     });
@@ -4525,6 +4805,7 @@ function mountSettingsDrawer() {
       store.update({ activeBuiltinIds: list });
     });
 
+    isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) close();
     });
@@ -4576,18 +4857,20 @@ function mountSettingsDrawer() {
           if (!meta) return '';
           const inDock = !!cur.gridItems[id];
           const customLbl = cur.customLabels && cur.customLabels[id];
+          const customIco = cur.customIcons && cur.customIcons[id];
+          const displayIcon = customIco || meta.icon;
           const displayName = customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label;
           const scopeBadge =
             meta.scope === 'latestAi' ? '最新AI' : meta.scope === 'message' ? '消息' : '全局';
           return `
             <div class="stqm-item-row" data-id="${id}">
               <div class="stqm-item-main">
-                <i class="${escapeHtml(meta.icon)} stqm-item-ico"></i>
+                <i class="${escapeHtml(displayIcon)} stqm-item-ico"></i>
                 <span class="stqm-item-name" title="${escapeHtml(meta.label)}">${escapeHtml(displayName)}</span>
                 <span class="stqm-mini-tag">${scopeBadge}</span>
               </div>
               <div class="stqm-item-ctrls">
-                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义显示文字">
+                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义图标与文字">
                   <i class="fa-solid fa-pen"></i>
                 </button>
                 <button type="button" class="stqm-chip-btn stqm-item-dock ${inDock ? 'is-active' : ''}" title="置顶到高频宫格区">宫格</button>
@@ -4643,21 +4926,29 @@ function mountSettingsDrawer() {
 
       if (e.target.closest('.stqm-item-rename')) {
         const meta = BUILTIN_MAP[id];
-        openPromptDialog({
-          title: '自定义菜单显示文字',
-          message: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，留空恢复默认）`,
-          defaultValue: (cur.customLabels && cur.customLabels[id]) || '',
+        openIconLabelDialog({
+          title: '自定义图标与文字',
+          subtitle: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
+          defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
+          defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
           placeholder: '输入自定义短字，如：重roll',
-        }).then((val) => {
-          if (val === null) return;
-          const trimmed = val.trim();
-          const nextLabels = { ...(store.get().customLabels || {}) };
-          if (trimmed) nextLabels[id] = trimmed;
+        }).then((res) => {
+          if (!res) return;
+          const latest = store.get();
+          const nextLabels = { ...(latest.customLabels || {}) };
+          const nextIcons = { ...(latest.customIcons || {}) };
+          if (res.label) nextLabels[id] = res.label;
           else delete nextLabels[id];
-          store.update({ customLabels: nextLabels });
+          if (res.icon && res.icon !== meta.icon) nextIcons[id] = res.icon;
+          else delete nextIcons[id];
+          store.update({ customLabels: nextLabels, customIcons: nextIcons });
           const nameEl = row.querySelector('.stqm-item-name');
+          const icoEl = row.querySelector('.stqm-item-ico');
           if (nameEl) {
-            nameEl.textContent = trimmed ? `${trimmed} (${meta.shortLabel || meta.label})` : meta.label;
+            nameEl.textContent = res.label ? `${res.label} (${meta.shortLabel || meta.label})` : meta.label;
+          }
+          if (icoEl) {
+            icoEl.className = `${res.icon || meta.icon} stqm-item-ico`;
           }
         });
         return;
@@ -4865,22 +5156,28 @@ function mountSettingsDrawer() {
       renameBtn.addEventListener('click', async () => {
         const cur = store.get();
         const aliasKey = `${source}::${key}`;
-        const nextName = await openPromptDialog({
-          title: '自定义中文名称',
-          message: `原文：${row.dataset.raw || label}（留空则恢复默认）`,
-          defaultValue: cur.nativeAliases?.[aliasKey] || '',
-          placeholder: '输入便于识别的中文名',
+        const res = await openIconLabelDialog({
+          title: '自定义图标与文字',
+          subtitle: `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
+          defaultLabel: cur.nativeAliases?.[aliasKey] || '',
+          defaultIcon: cur.nativeCustomIcons?.[aliasKey] || row.dataset.icon || icon,
+          placeholder: '输入便于识别的简短中文名',
         });
-        if (nextName === null) return;
-        const trimmed = nextName.trim();
+        if (!res) return;
         const nextAliases = { ...(cur.nativeAliases || {}) };
-        if (trimmed) nextAliases[aliasKey] = trimmed;
+        const nextIcons = { ...(cur.nativeCustomIcons || {}) };
+        if (res.label) nextAliases[aliasKey] = res.label;
         else delete nextAliases[aliasKey];
-        store.update({ nativeAliases: nextAliases });
-        const display = trimmed || translateNativeLabel(row.dataset.raw || label);
+        if (res.icon) nextIcons[aliasKey] = res.icon;
+        else delete nextIcons[aliasKey];
+        store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
+        const display = res.label || translateNativeLabel(row.dataset.raw || label);
         row.dataset.label = display;
+        row.dataset.icon = res.icon || icon;
         const textEl = row.querySelector('.stqm-nat-text');
+        const icoEl = row.querySelector('.stqm-native-label i');
         if (textEl) textEl.textContent = display;
+        if (icoEl) icoEl.className = res.icon || icon;
       });
     });
   }
@@ -4983,6 +5280,7 @@ function mountSettingsDrawer() {
       if (typeof onSaved === 'function') onSaved();
     });
 
+    isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     overlay.querySelector('.stqm-js-close').addEventListener('click', close);
     overlay.querySelector('.stqm-js-cancel').addEventListener('click', close);
@@ -5127,12 +5425,21 @@ function mountSettingsDrawer() {
         else if (target.type === 'js') await runCustomJs(target, {});
         else await runRecordedSteps(target);
       } else if (op === 'icon') {
-        const curIdx = ICON_PRESETS.indexOf(target.icon);
-        const nextIcon = ICON_PRESETS[(curIdx + 1) % ICON_PRESETS.length];
-        const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, icon: nextIcon } : x));
-        store.update({ customButtons: next });
-        const iEl = btn.querySelector('i');
-        if (iEl) iEl.className = nextIcon;
+        const res = await openIconLabelDialog({
+          title: '自定义图标与名称',
+          defaultLabel: target.label,
+          defaultIcon: target.icon || 'fa-solid fa-bolt',
+          placeholder: '按钮名称',
+        });
+        if (res) {
+          const nextLabel = res.label || target.label;
+          const nextIcon = res.icon || target.icon || 'fa-solid fa-bolt';
+          const next = cur.customButtons.map((x) =>
+            x.id === cid ? { ...x, label: nextLabel, icon: nextIcon } : x
+          );
+          store.update({ customButtons: next });
+          renderCustomTab();
+        }
       } else if (op === 'edit') {
         if (target.type === 'js') {
           openCustomJsModal(target, () => {

@@ -121,6 +121,7 @@ function buildContextMenuEntries(ctxInfo) {
     }
 
     const customLbl = state.customLabels && state.customLabels[id];
+    const customIco = state.customIcons && state.customIcons[id];
     const textMode = state.menuTextMode || 'compact';
     const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
     const dockText = customLbl ? customLbl : shortLabel;
@@ -130,7 +131,7 @@ function buildContextMenuEntries(ctxInfo) {
       label: listText,
       shortLabel: dockText,
       tooltip: label,
-      icon,
+      icon: customIco || icon,
       isDanger: !!meta.isDanger,
       onClick: () => executeBuiltinAction(id, ctxInfo),
     };
@@ -144,15 +145,29 @@ function buildContextMenuEntries(ctxInfo) {
 
   // Mirrored native menu items (from Hamburger / Wand / Message More bar)
   const aliases = state.nativeAliases || {};
+  const nativeIcons = state.nativeCustomIcons || {};
   for (const mItem of state.mirroredNativeItems || []) {
     if (mItem.source === 'mesbar' && !hasMessage) continue;
-    const displayLabel = aliases[`${mItem.source}::${mItem.key}`] || mItem.label;
+    const aliasKey = `${mItem.source}::${mItem.key}`;
+    let displayLabel = aliases[aliasKey] || mItem.label;
+    let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+
+    // Smart dynamic label/icon for merged hide/unhide toggle
+    if (mItem.key === 'smart:toggle_hide') {
+      if (!aliases[aliasKey]) {
+        displayLabel = isCurrentHidden ? '显示' : '隐藏';
+      }
+      if (!nativeIcons[aliasKey]) {
+        displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+      }
+    }
+
     listEntries.push({
       id: 'mirror_' + mItem.source + '_' + mItem.key,
       label: displayLabel,
       shortLabel: displayLabel,
       tooltip: displayLabel,
-      icon: mItem.icon || 'fa-solid fa-puzzle-piece',
+      icon: displayIcon,
       isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
       onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
     });

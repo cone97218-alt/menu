@@ -20,12 +20,14 @@ function buildDefaultState() {
     activeBuiltinIds: [],
     gridItems: {},
     customLabels: {},
+    customIcons: {},
     // Native menu filtering: map of native item key -> true (hidden)
     hiddenHamburger: {},
     hiddenWand: {},
     hiddenMesbar: {},
-    // Custom Chinese aliases for native menu items: map of "source::key" -> custom label
+    // Custom Chinese aliases & icons for native menu items: map of "source::key" -> value
     nativeAliases: {},
+    nativeCustomIcons: {},
     // Native menu items mirrored into context menu: array of { key, source, label, icon, selector? }
     mirroredNativeItems: [],
     // Custom buttons: array of { id, label, icon, type: 'slash'|'steps'|'js', scope?, command?, code?, steps?, onlyLastStep?, delayMs? }
@@ -51,10 +53,12 @@ const PERSIST_KEYS = [
   'activeBuiltinIds',
   'gridItems',
   'customLabels',
+  'customIcons',
   'hiddenHamburger',
   'hiddenWand',
   'hiddenMesbar',
   'nativeAliases',
+  'nativeCustomIcons',
   'mirroredNativeItems',
   'customButtons',
   '_updatedAt',
@@ -67,7 +71,16 @@ function mergeWithDefaults(parsed) {
   const merged = { ...defaults };
   for (const key of PERSIST_KEYS) {
     if (parsed[key] !== undefined) {
-      if (key === 'gridItems' || key === 'hiddenHamburger' || key === 'hiddenWand' || key === 'hiddenMesbar' || key === 'nativeAliases' || key === 'customLabels') {
+      if (
+        key === 'gridItems' ||
+        key === 'hiddenHamburger' ||
+        key === 'hiddenWand' ||
+        key === 'hiddenMesbar' ||
+        key === 'nativeAliases' ||
+        key === 'nativeCustomIcons' ||
+        key === 'customLabels' ||
+        key === 'customIcons'
+      ) {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
       } else if (key === 'activeBuiltinIds') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];

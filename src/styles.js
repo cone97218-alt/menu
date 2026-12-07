@@ -1406,6 +1406,56 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-color: transparent;
 }
 
+/* === Unified Icon + Label Picker Dialog === */
+.stqm-icon-dialog {
+  max-width: 420px;
+}
+
+.stqm-il-preview {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4a9eff) 20%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.stqm-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.stqm-icon-pick-btn {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.16)) 70%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 5%, transparent);
+  color: inherit;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.stqm-icon-pick-btn:hover {
+  background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 12%, transparent);
+}
+
+.stqm-icon-pick-btn.is-selected {
+  background: var(--SmartThemeQuoteColor, #4a9eff);
+  color: #fff;
+  border-color: transparent;
+}
+
 @media (max-width: 640px) {
   .stqm-modal-overlay {
     padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));

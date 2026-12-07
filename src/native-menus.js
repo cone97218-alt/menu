@@ -145,7 +145,9 @@ function extractItemMeta(el, source, index) {
   else key = `text:${rawLabel.slice(0, 60)}`;
 
   const aliases = store.get().nativeAliases || {};
+  const customIcons = store.get().nativeCustomIcons || {};
   const customAlias = aliases[`${source}::${key}`];
+  const customIcon = customIcons[`${source}::${key}`];
   const displayLabel = customAlias || translateNativeLabel(rawLabel);
 
   return {
@@ -153,7 +155,7 @@ function extractItemMeta(el, source, index) {
     source,
     rawLabel: rawLabel.slice(0, 48),
     label: displayLabel.slice(0, 48),
-    icon,
+    icon: customIcon || icon,
     el,
   };
 }
@@ -235,6 +237,7 @@ function scanMesbarButtons() {
   const items = [];
   const seen = new Set();
   const aliases = store.get().nativeAliases || {};
+  const customIcons = store.get().nativeCustomIcons || {};
 
   for (const mesEl of sample) {
     const btns = mesEl.querySelectorAll('.extraMesButtons > .mes_button, .extraMesButtons > button, .extraMesButtons > div, .mes_buttons > .mes_button');
@@ -242,6 +245,25 @@ function scanMesbarButtons() {
       if (btn.classList.contains('extraMesButtonsHint')) continue;
       if (btn.classList.contains('mes_edit_done') || btn.classList.contains('mes_edit_cancel')) continue;
       if (btn.classList.contains('mes_edit_delete') || btn.classList.contains('mes_edit_add')) continue;
+
+      // Smart-merge native .mes_hide and .mes_unhide into a single toggle entry
+      if (btn.classList.contains('mes_hide') || btn.classList.contains('mes_unhide')) {
+        const smartKey = 'smart:toggle_hide';
+        if (seen.has(smartKey)) continue;
+        seen.add(smartKey);
+        const displayLabel = aliases[`mesbar::${smartKey}`] || '隐藏/显示消息';
+        const displayIcon = customIcons[`mesbar::${smartKey}`] || 'fa-regular fa-eye-slash';
+        items.push({
+          key: smartKey,
+          source: 'mesbar',
+          selector: '.mes_hide, .mes_unhide',
+          rawLabel: '隐藏/显示消息',
+          label: displayLabel.slice(0, 48),
+          icon: displayIcon,
+          isDanger: false,
+        });
+        continue;
+      }
 
       const selector = extractMesbarSelector(btn);
       if (!selector) continue;
@@ -255,6 +277,7 @@ function scanMesbarButtons() {
       const rawLabel = titleAttr || textAttr || firstSpecificClass || selector.replace(/^\./, '');
       const defaultLabel = (firstSpecificClass && MESBAR_CLASS_ZH[firstSpecificClass]) || translateNativeLabel(rawLabel);
       const displayLabel = aliases[`mesbar::${key}`] || defaultLabel;
+      const displayIcon = customIcons[`mesbar::${key}`] || extractFaIcon(btn);
 
       items.push({
         key,
@@ -262,7 +285,7 @@ function scanMesbarButtons() {
         selector,
         rawLabel: rawLabel.slice(0, 48),
         label: displayLabel.slice(0, 48),
-        icon: extractFaIcon(btn),
+        icon: displayIcon,
         isDanger: selector === '.mes_del',
       });
     }
@@ -297,14 +320,16 @@ function scanNativeMenus() {
 }
 
 function applyMesbarFilterStyle(hiddenMesbar) {
-  const selectors = Object.keys(hiddenMesbar || {})
-    .filter((k) => hiddenMesbar[k] && k.startsWith('sel:'))
-    .map((k) => k.slice(4));
-
-  const css = selectors.length
-    ? selectors.map((sel) => `#chat .mes ${sel} { display: none !important; }`).join('\n')
-    : '';
-  trackStyle('stqm-mesbar-filter-style', css);
+  const rules = [];
+  for (const [k, hidden] of Object.entries(hiddenMesbar || {})) {
+    if (!hidden) continue;
+    if (k === 'smart:toggle_hide') {
+      rules.push('#chat .mes .mes_hide, #chat .mes .mes_unhide { display: none !important; }');
+    } else if (k.startsWith('sel:')) {
+      rules.push(`#chat .mes ${k.slice(4)} { display: none !important; }`);
+    }
+  }
+  trackStyle('stqm-mesbar-filter-style', rules.join('\n'));
 }
 
 function applyNativeMenuFilters() {
@@ -334,9 +359,36 @@ function clearNativeMenuFilters() {
   if (st) st.remove();
 }
 
-function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
+async function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
   if (mirrorItem.source === 'mesbar') {
     const mesEl = ctxInfo && ctxInfo.mesEl;
+    const mesId = ctxInfo && ctxInfo.mesId;
+
+    // Smart hide/unhide toggle for merged .mes_hide / .mes_unhide
+    if (mirrorItem.key === 'smart:toggle_hide') {
+      if (!mesEl || mesId == null) {
+        notify('warning', '请在消息上长按以隐藏/显示消息');
+        return false;
+      }
+      const stCtx = getSTContext();
+      const msg = stCtx?.chat?.[mesId];
+      const isHidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+      const targetBtn = mesEl.querySelector(isHidden ? '.mes_unhide' : '.mes_hide');
+      if (targetBtn) {
+        triggerClick(targetBtn);
+        return true;
+      }
+      try {
+        const chatsMod = await importST('/scripts/chats.js');
+        if (chatsMod && typeof chatsMod.hideChatMessageRange === 'function') {
+          await chatsMod.hideChatMessageRange(mesId, mesId, isHidden);
+          return true;
+        }
+      } catch {}
+      notify('warning', '未找到当前楼层的隐藏/显示按钮');
+      return false;
+    }
+
     const selector = mirrorItem.selector || (mirrorItem.key?.startsWith('sel:') ? mirrorItem.key.slice(4) : '');
     if (!mesEl || !selector) {
       notify('warning', `请在消息上长按以使用「${mirrorItem.label || selector}」`);

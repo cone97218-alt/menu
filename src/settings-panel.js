@@ -311,6 +311,7 @@ function mountSettingsDrawer() {
       store.update({ activeBuiltinIds: list });
     });
 
+    isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) close();
     });
@@ -362,18 +363,20 @@ function mountSettingsDrawer() {
           if (!meta) return '';
           const inDock = !!cur.gridItems[id];
           const customLbl = cur.customLabels && cur.customLabels[id];
+          const customIco = cur.customIcons && cur.customIcons[id];
+          const displayIcon = customIco || meta.icon;
           const displayName = customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label;
           const scopeBadge =
             meta.scope === 'latestAi' ? '最新AI' : meta.scope === 'message' ? '消息' : '全局';
           return `
             <div class="stqm-item-row" data-id="${id}">
               <div class="stqm-item-main">
-                <i class="${escapeHtml(meta.icon)} stqm-item-ico"></i>
+                <i class="${escapeHtml(displayIcon)} stqm-item-ico"></i>
                 <span class="stqm-item-name" title="${escapeHtml(meta.label)}">${escapeHtml(displayName)}</span>
                 <span class="stqm-mini-tag">${scopeBadge}</span>
               </div>
               <div class="stqm-item-ctrls">
-                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义显示文字">
+                <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义图标与文字">
                   <i class="fa-solid fa-pen"></i>
                 </button>
                 <button type="button" class="stqm-chip-btn stqm-item-dock ${inDock ? 'is-active' : ''}" title="置顶到高频宫格区">宫格</button>
@@ -429,21 +432,29 @@ function mountSettingsDrawer() {
 
       if (e.target.closest('.stqm-item-rename')) {
         const meta = BUILTIN_MAP[id];
-        openPromptDialog({
-          title: '自定义菜单显示文字',
-          message: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，留空恢复默认）`,
-          defaultValue: (cur.customLabels && cur.customLabels[id]) || '',
+        openIconLabelDialog({
+          title: '自定义图标与文字',
+          subtitle: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
+          defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
+          defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
           placeholder: '输入自定义短字，如：重roll',
-        }).then((val) => {
-          if (val === null) return;
-          const trimmed = val.trim();
-          const nextLabels = { ...(store.get().customLabels || {}) };
-          if (trimmed) nextLabels[id] = trimmed;
+        }).then((res) => {
+          if (!res) return;
+          const latest = store.get();
+          const nextLabels = { ...(latest.customLabels || {}) };
+          const nextIcons = { ...(latest.customIcons || {}) };
+          if (res.label) nextLabels[id] = res.label;
           else delete nextLabels[id];
-          store.update({ customLabels: nextLabels });
+          if (res.icon && res.icon !== meta.icon) nextIcons[id] = res.icon;
+          else delete nextIcons[id];
+          store.update({ customLabels: nextLabels, customIcons: nextIcons });
           const nameEl = row.querySelector('.stqm-item-name');
+          const icoEl = row.querySelector('.stqm-item-ico');
           if (nameEl) {
-            nameEl.textContent = trimmed ? `${trimmed} (${meta.shortLabel || meta.label})` : meta.label;
+            nameEl.textContent = res.label ? `${res.label} (${meta.shortLabel || meta.label})` : meta.label;
+          }
+          if (icoEl) {
+            icoEl.className = `${res.icon || meta.icon} stqm-item-ico`;
           }
         });
         return;
@@ -651,22 +662,28 @@ function mountSettingsDrawer() {
       renameBtn.addEventListener('click', async () => {
         const cur = store.get();
         const aliasKey = `${source}::${key}`;
-        const nextName = await openPromptDialog({
-          title: '自定义中文名称',
-          message: `原文：${row.dataset.raw || label}（留空则恢复默认）`,
-          defaultValue: cur.nativeAliases?.[aliasKey] || '',
-          placeholder: '输入便于识别的中文名',
+        const res = await openIconLabelDialog({
+          title: '自定义图标与文字',
+          subtitle: `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
+          defaultLabel: cur.nativeAliases?.[aliasKey] || '',
+          defaultIcon: cur.nativeCustomIcons?.[aliasKey] || row.dataset.icon || icon,
+          placeholder: '输入便于识别的简短中文名',
         });
-        if (nextName === null) return;
-        const trimmed = nextName.trim();
+        if (!res) return;
         const nextAliases = { ...(cur.nativeAliases || {}) };
-        if (trimmed) nextAliases[aliasKey] = trimmed;
+        const nextIcons = { ...(cur.nativeCustomIcons || {}) };
+        if (res.label) nextAliases[aliasKey] = res.label;
         else delete nextAliases[aliasKey];
-        store.update({ nativeAliases: nextAliases });
-        const display = trimmed || translateNativeLabel(row.dataset.raw || label);
+        if (res.icon) nextIcons[aliasKey] = res.icon;
+        else delete nextIcons[aliasKey];
+        store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
+        const display = res.label || translateNativeLabel(row.dataset.raw || label);
         row.dataset.label = display;
+        row.dataset.icon = res.icon || icon;
         const textEl = row.querySelector('.stqm-nat-text');
+        const icoEl = row.querySelector('.stqm-native-label i');
         if (textEl) textEl.textContent = display;
+        if (icoEl) icoEl.className = res.icon || icon;
       });
     });
   }
@@ -769,6 +786,7 @@ function mountSettingsDrawer() {
       if (typeof onSaved === 'function') onSaved();
     });
 
+    isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     overlay.querySelector('.stqm-js-close').addEventListener('click', close);
     overlay.querySelector('.stqm-js-cancel').addEventListener('click', close);
@@ -913,12 +931,21 @@ function mountSettingsDrawer() {
         else if (target.type === 'js') await runCustomJs(target, {});
         else await runRecordedSteps(target);
       } else if (op === 'icon') {
-        const curIdx = ICON_PRESETS.indexOf(target.icon);
-        const nextIcon = ICON_PRESETS[(curIdx + 1) % ICON_PRESETS.length];
-        const next = cur.customButtons.map((x) => (x.id === cid ? { ...x, icon: nextIcon } : x));
-        store.update({ customButtons: next });
-        const iEl = btn.querySelector('i');
-        if (iEl) iEl.className = nextIcon;
+        const res = await openIconLabelDialog({
+          title: '自定义图标与名称',
+          defaultLabel: target.label,
+          defaultIcon: target.icon || 'fa-solid fa-bolt',
+          placeholder: '按钮名称',
+        });
+        if (res) {
+          const nextLabel = res.label || target.label;
+          const nextIcon = res.icon || target.icon || 'fa-solid fa-bolt';
+          const next = cur.customButtons.map((x) =>
+            x.id === cid ? { ...x, label: nextLabel, icon: nextIcon } : x
+          );
+          store.update({ customButtons: next });
+          renderCustomTab();
+        }
       } else if (op === 'edit') {
         if (target.type === 'js') {
           openCustomJsModal(target, () => {
