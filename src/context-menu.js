@@ -121,6 +121,18 @@ function buildContextMenuEntries(ctxInfo) {
     return isAltState ? defaultAlt : defaultNormal;
   };
 
+  // Helper: resolve "IconA|IconB" dual-state custom icon
+  const pickDualIcon = (customStr, isAltState, defaultNormal, defaultAlt) => {
+    if (customStr && customStr.trim()) {
+      if (customStr.includes('|')) {
+        const [a, b] = customStr.split('|').map((s) => s.trim());
+        return isAltState ? (b || defaultAlt) : (a || defaultNormal);
+      }
+      return customStr.trim();
+    }
+    return isAltState ? defaultAlt : defaultNormal;
+  };
+
   const pushEntry = (tok, entry) => {
     if (isHybrid && isTokenInGrid(state, tok)) {
       dockEntries.push(entry);
@@ -148,9 +160,7 @@ function buildContextMenuEntries(ctxInfo) {
         const fs = state.fullscreenEnabled;
         displayLabel = pickDualLabel(customLbl, fs, '全屏', '退出');
         tooltip = fs ? '退出全屏' : '全屏模式';
-        if (!customIco) {
-          displayIcon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
-        }
+        displayIcon = pickDualIcon(customIco, fs, 'fa-solid fa-expand', 'fa-solid fa-compress');
       }
 
       pushEntry(tok, {
@@ -175,10 +185,7 @@ function buildContextMenuEntries(ctxInfo) {
       if (mItem.key === 'smart:toggle_hide' || mItem.key === 'sel:.mes_hide' || mItem.key === 'sel:.mes_unhide') {
         displayLabel = pickDualLabel(aliases[aliasKey], isCurrentHidden, '隐藏', '显示');
         tooltip = isCurrentHidden ? '显示消息' : '隐藏消息';
-        const customIco = nativeIcons[aliasKey];
-        if (!customIco || customIco === 'fa-regular fa-eye-slash' || customIco === 'fa-regular fa-eye') {
-          displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
-        }
+        displayIcon = pickDualIcon(nativeIcons[aliasKey], isCurrentHidden, 'fa-regular fa-eye-slash', 'fa-regular fa-eye');
       }
 
       pushEntry(tok, {

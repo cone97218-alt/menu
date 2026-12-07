@@ -363,11 +363,11 @@ function mountSettingsDrawer() {
         const meta = BUILTIN_MAP[id];
         if (!meta) return null;
         const customLbl = cur.customLabels && cur.customLabels[id];
-        const customIco = cur.customIcons && cur.customIcons[id];
+        const rawIco = (cur.customIcons && cur.customIcons[id]) || meta.icon;
         return {
           name: customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label,
           rawLabel: meta.label,
-          icon: customIco || meta.icon,
+          icon: rawIco.includes('|') ? rawIco.split('|')[0].trim() : rawIco,
           badge: '内置',
         };
       }
@@ -377,11 +377,11 @@ function mountSettingsDrawer() {
         if (!m) return null;
         const badge = m.source === 'mesbar' ? '消息栏' : m.source === 'hamburger' ? '汉堡' : '魔法棒';
         const displayName = (cur.nativeAliases && cur.nativeAliases[aliasKey]) || m.label;
-        const displayIcon = (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece';
+        const rawIco = (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece';
         return {
           name: displayName,
           rawLabel: m.label,
-          icon: displayIcon,
+          icon: rawIco.includes('|') ? rawIco.split('|')[0].trim() : rawIco,
           badge,
         };
       }
@@ -518,11 +518,13 @@ function mountSettingsDrawer() {
           const res = await openIconLabelDialog({
             title: '自定义图标与文字',
             subtitle: isDual
-              ? `动态双态项：可用 | 分隔两种状态（如：全屏|退出），留空恢复默认动态文字与图标`
+              ? `动态双态项：文字可用 | 或 / 分隔（如：全屏/退出），下方可分别选择两个状态的图标`
               : `原功能：${meta.label}（默认：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
             defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
             defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
-            placeholder: isDual ? '例如：全屏|退出（留空默认）' : '输入自定义文字',
+            defaultAltIcon: isDual ? 'fa-solid fa-compress' : '',
+            dualStateLabels: isDual ? ['全屏', '退出'] : null,
+            placeholder: isDual ? '例如：全屏/退出（留空默认）' : '输入自定义文字',
           });
           if (!res) return;
           const latest = store.get();
@@ -530,7 +532,8 @@ function mountSettingsDrawer() {
           const nextIcons = { ...(latest.customIcons || {}) };
           if (res.label) nextLabels[id] = res.label;
           else delete nextLabels[id];
-          if (res.icon && res.icon !== meta.icon) nextIcons[id] = res.icon;
+          const isDefaultDual = isDual && res.icon === 'fa-solid fa-expand|fa-solid fa-compress';
+          if (res.icon && res.icon !== meta.icon && !isDefaultDual) nextIcons[id] = res.icon;
           else delete nextIcons[id];
           store.update({ customLabels: nextLabels, customIcons: nextIcons });
         } else if (tok.startsWith('native:')) {
@@ -541,11 +544,13 @@ function mountSettingsDrawer() {
           const res = await openIconLabelDialog({
             title: '自定义图标与文字',
             subtitle: isDualHide
-              ? `动态双态项：可用 | 分隔两种状态（如：隐藏|显示），留空则随消息状态自动切换图标与文字`
+              ? `动态双态项：文字可用 | 或 / 分隔（如：隐藏/显示），下方可分别选择隐藏和显示时的图标`
               : `原项：${m.label}（文字留空恢复默认）`,
             defaultLabel: (cur.nativeAliases && cur.nativeAliases[aliasKey]) || '',
             defaultIcon: (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece',
-            placeholder: isDualHide ? '例如：隐藏|显示（留空默认）' : '输入简短名称',
+            defaultAltIcon: isDualHide ? 'fa-regular fa-eye' : '',
+            dualStateLabels: isDualHide ? ['隐藏', '显示'] : null,
+            placeholder: isDualHide ? '例如：隐藏/显示（留空默认）' : '输入简短名称',
           });
           if (!res) return;
           const latest = store.get();
@@ -553,7 +558,8 @@ function mountSettingsDrawer() {
           const nextIcons = { ...(latest.nativeCustomIcons || {}) };
           if (res.label) nextAliases[aliasKey] = res.label;
           else delete nextAliases[aliasKey];
-          if (res.icon && res.icon !== m.icon) nextIcons[aliasKey] = res.icon;
+          const isDefaultDualHide = isDualHide && res.icon === 'fa-regular fa-eye-slash|fa-regular fa-eye';
+          if (res.icon && res.icon !== m.icon && !isDefaultDualHide) nextIcons[aliasKey] = res.icon;
           else delete nextIcons[aliasKey];
           store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
         } else if (tok.startsWith('custom:')) {
@@ -794,10 +800,12 @@ function mountSettingsDrawer() {
         const res = await openIconLabelDialog({
           title: '自定义图标与文字',
           subtitle: isDualHide
-            ? '动态双态项：可用 | 或 / 分隔两种状态（如：隐藏/显示），留空使用默认动态文字与图标'
+            ? '动态双态项：文字可用 | 或 / 分隔（如：隐藏/显示），下方可分别选择隐藏和显示时的图标'
             : `原文：${row.dataset.raw || label}（文字留空恢复默认）`,
           defaultLabel: cur.nativeAliases?.[aliasKey] || '',
           defaultIcon: cur.nativeCustomIcons?.[aliasKey] || defaultIco,
+          defaultAltIcon: isDualHide ? 'fa-regular fa-eye' : '',
+          dualStateLabels: isDualHide ? ['隐藏', '显示'] : null,
           placeholder: isDualHide ? '例如：隐藏/显示（留空默认）' : '输入便于识别的简短中文名',
         });
         if (!res) return;
@@ -805,16 +813,18 @@ function mountSettingsDrawer() {
         const nextIcons = { ...(cur.nativeCustomIcons || {}) };
         if (res.label) nextAliases[aliasKey] = res.label;
         else delete nextAliases[aliasKey];
-        if (res.icon && res.icon !== icon) nextIcons[aliasKey] = res.icon;
+        const isDefaultDualHide = isDualHide && res.icon === 'fa-regular fa-eye-slash|fa-regular fa-eye';
+        if (res.icon && res.icon !== icon && !isDefaultDualHide) nextIcons[aliasKey] = res.icon;
         else delete nextIcons[aliasKey];
         store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
         const display = res.label || translateNativeLabel(row.dataset.raw || label);
+        const primaryIco = res.primaryIcon || res.icon || icon;
         row.dataset.label = display;
-        row.dataset.icon = res.icon || icon;
+        row.dataset.icon = primaryIco;
         const textEl = row.querySelector('.stqm-nat-text');
         const icoEl = row.querySelector('.stqm-native-label i');
         if (textEl) textEl.textContent = display;
-        if (icoEl) icoEl.className = res.icon || icon;
+        if (icoEl) icoEl.className = primaryIco;
       });
     });
   }
