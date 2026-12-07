@@ -823,31 +823,55 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   font-weight: 500;
 }
 
-/* === Click Recorder Bar === */
+/* === Click Recorder Bar (bottom-docked by default so top-bar is never blocked) === */
 #stqm-recorder-bar.stqm-recorder-bar {
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  top: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 100080;
-  max-width: calc(100vw - 20px);
-  padding: 8px 12px;
-  border-radius: 12px;
+  width: min(360px, calc(100vw - 20px));
+  padding: 9px 12px;
+  border-radius: 14px;
   background: rgb(from var(--SmartThemeChatTintColor, #1e1f24) r g b / 0.98);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--SmartThemeQuoteColor, #4a9eff);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   color: var(--SmartThemeBodyColor, #eaeaea);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   font-size: 13px;
+  box-sizing: border-box;
+}
+
+#stqm-recorder-bar.stqm-recorder-bar.is-docked-top {
+  bottom: auto;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+}
+
+.stqm-rec-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .stqm-rec-info {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stqm-rec-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
 }
 
 .stqm-rec-dot {
@@ -856,11 +880,12 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-radius: 50%;
   background: #f05a5a;
   box-shadow: 0 0 8px #f05a5a;
+  flex-shrink: 0;
 }
 
 .stqm-rec-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 

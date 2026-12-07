@@ -60,30 +60,37 @@ function startClickRecorder(onSaved) {
   if (activeRecorderStop) activeRecorderStop();
 
   const recorded = []; // { selector, label }
+  let dockedTop = false;
   const bar = doc.createElement('div');
   bar.id = 'stqm-recorder-bar';
   bar.className = 'stqm-recorder-bar';
   bar.innerHTML = `
-    <div class="stqm-rec-info">
-      <span class="stqm-rec-dot"></span>
-      <span class="stqm-rec-text">录制模式：请正常点击目标路径（已录 0 步）</span>
+    <div class="stqm-rec-top-row">
+      <div class="stqm-rec-info">
+        <span class="stqm-rec-dot"></span>
+        <span class="stqm-rec-text">录制模式：请点击目标路径（0 步）</span>
+      </div>
+      <button type="button" class="stqm-icon-btn stqm-rec-dock-toggle" data-rec="toggleDock" title="切换停靠顶部 / 底部">
+        <i class="fa-solid fa-up-down"></i>
+      </button>
     </div>
     <div class="stqm-rec-actions">
       <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost" data-rec="undo">撤销</button>
-      <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost" data-rec="last" title="很多藏在抽屉里的按钮只需直接点击最后一步即可触发">仅用最后一步</button>
+      <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost" data-rec="last" title="仅直接触发最后一步目标元素">仅末步</button>
       <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary" data-rec="done">完成</button>
       <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-danger" data-rec="cancel">取消</button>
     </div>
   `;
 
+  isolateOverlayFromSTDrawer(bar);
   const infoText = bar.querySelector('.stqm-rec-text');
 
   function refreshBar() {
     if (!recorded.length) {
-      infoText.textContent = '录制模式：请正常点击目标按钮或路径（已录 0 步）';
+      infoText.textContent = '录制模式：请正常点击目标按钮（0 步）';
     } else {
       const last = recorded[recorded.length - 1];
-      infoText.textContent = `已录 ${recorded.length} 步 · 最后: ${last.label}`;
+      infoText.textContent = `已录 ${recorded.length} 步 · ${last.label}`;
     }
   }
 
@@ -120,6 +127,11 @@ function startClickRecorder(onSaved) {
     e.stopPropagation();
     const act = btn.dataset.rec;
 
+    if (act === 'toggleDock') {
+      dockedTop = !dockedTop;
+      bar.classList.toggle('is-docked-top', dockedTop);
+      return;
+    }
     if (act === 'cancel') {
       stop();
       notify('info', '已取消录制');

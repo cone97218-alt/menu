@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: ee095221dd | 2026-12-07T03:30:12.299Z */
+/* ST Quick Menu Bundle | Build: 8e7818a69c | 2026-12-07T04:14:29.699Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "ee095221dd";
-  const BUILD_TIME = "2026-12-07T03:30:12.299Z";
+  const BUILD_HASH = "8e7818a69c";
+  const BUILD_TIME = "2026-12-07T04:14:29.699Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -1411,31 +1411,55 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   font-weight: 500;
 }
 
-/* === Click Recorder Bar === */
+/* === Click Recorder Bar (bottom-docked by default so top-bar is never blocked) === */
 #stqm-recorder-bar.stqm-recorder-bar {
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  top: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 100080;
-  max-width: calc(100vw - 20px);
-  padding: 8px 12px;
-  border-radius: 12px;
+  width: min(360px, calc(100vw - 20px));
+  padding: 9px 12px;
+  border-radius: 14px;
   background: rgb(from var(--SmartThemeChatTintColor, #1e1f24) r g b / 0.98);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--SmartThemeQuoteColor, #4a9eff);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   color: var(--SmartThemeBodyColor, #eaeaea);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   font-size: 13px;
+  box-sizing: border-box;
+}
+
+#stqm-recorder-bar.stqm-recorder-bar.is-docked-top {
+  bottom: auto;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+}
+
+.stqm-rec-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .stqm-rec-info {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stqm-rec-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
 }
 
 .stqm-rec-dot {
@@ -1444,11 +1468,12 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-radius: 50%;
   background: #f05a5a;
   box-shadow: 0 0 8px #f05a5a;
+  flex-shrink: 0;
 }
 
 .stqm-rec-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 
@@ -3817,30 +3842,37 @@ function startClickRecorder(onSaved) {
   if (activeRecorderStop) activeRecorderStop();
 
   const recorded = []; // { selector, label }
+  let dockedTop = false;
   const bar = doc.createElement('div');
   bar.id = 'stqm-recorder-bar';
   bar.className = 'stqm-recorder-bar';
   bar.innerHTML = `
-    <div class="stqm-rec-info">
-      <span class="stqm-rec-dot"></span>
-      <span class="stqm-rec-text">录制模式：请正常点击目标路径（已录 0 步）</span>
+    <div class="stqm-rec-top-row">
+      <div class="stqm-rec-info">
+        <span class="stqm-rec-dot"></span>
+        <span class="stqm-rec-text">录制模式：请点击目标路径（0 步）</span>
+      </div>
+      <button type="button" class="stqm-icon-btn stqm-rec-dock-toggle" data-rec="toggleDock" title="切换停靠顶部 / 底部">
+        <i class="fa-solid fa-up-down"></i>
+      </button>
     </div>
     <div class="stqm-rec-actions">
       <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost" data-rec="undo">撤销</button>
-      <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost" data-rec="last" title="很多藏在抽屉里的按钮只需直接点击最后一步即可触发">仅用最后一步</button>
+      <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost" data-rec="last" title="仅直接触发最后一步目标元素">仅末步</button>
       <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-primary" data-rec="done">完成</button>
       <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-danger" data-rec="cancel">取消</button>
     </div>
   `;
 
+  isolateOverlayFromSTDrawer(bar);
   const infoText = bar.querySelector('.stqm-rec-text');
 
   function refreshBar() {
     if (!recorded.length) {
-      infoText.textContent = '录制模式：请正常点击目标按钮或路径（已录 0 步）';
+      infoText.textContent = '录制模式：请正常点击目标按钮（0 步）';
     } else {
       const last = recorded[recorded.length - 1];
-      infoText.textContent = `已录 ${recorded.length} 步 · 最后: ${last.label}`;
+      infoText.textContent = `已录 ${recorded.length} 步 · ${last.label}`;
     }
   }
 
@@ -3877,6 +3909,11 @@ function startClickRecorder(onSaved) {
     e.stopPropagation();
     const act = btn.dataset.rec;
 
+    if (act === 'toggleDock') {
+      dockedTop = !dockedTop;
+      bar.classList.toggle('is-docked-top', dockedTop);
+      return;
+    }
     if (act === 'cancel') {
       stop();
       notify('info', '已取消录制');
