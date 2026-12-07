@@ -96,103 +96,101 @@ function buildContextMenuEntries(ctxInfo) {
 
   const dockEntries = [];
   const listEntries = [];
-  const activeBuiltins = state.activeBuiltinIds || [];
+  const unifiedOrder = getUnifiedMenuOrder(state);
+  const mirrorMap = new Map(
+    (state.mirroredNativeItems || []).map((m) => [`${m.source}::${m.key}`, m])
+  );
+  const customMap = new Map(
+    (state.customButtons || []).map((c) => [c.id, c])
+  );
+  const aliases = state.nativeAliases || {};
+  const nativeIcons = state.nativeCustomIcons || {};
+  const textMode = state.menuTextMode || 'compact';
 
-  for (const id of activeBuiltins) {
-    const meta = BUILTIN_MAP[id];
-    if (!meta) continue;
-
-    if (meta.scope === 'message' && !hasMessage) continue;
-    if (meta.scope === 'latestAi' && !isLatestAi) continue;
-
-    let label = meta.label;
-    let shortLabel = meta.shortLabel || meta.label;
-    let icon = meta.icon;
-
-    if (id === 'toggleHide') {
-      label = isCurrentHidden ? '显示消息' : '隐藏消息';
-      shortLabel = isCurrentHidden ? '显示' : '隐藏';
-      icon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
-    } else if (id === 'fullscreen') {
-      const fs = state.fullscreenEnabled;
-      label = fs ? '退出全屏' : '全屏模式';
-      shortLabel = fs ? '退出' : '全屏';
-      icon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
-    }
-
-    const customLbl = state.customLabels && state.customLabels[id];
-    const customIco = state.customIcons && state.customIcons[id];
-    const textMode = state.menuTextMode || 'compact';
-    const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
-    const dockText = customLbl ? customLbl : shortLabel;
-
-    const entry = {
-      id,
-      label: listText,
-      shortLabel: dockText,
-      tooltip: label,
-      icon: customIco || icon,
-      isDanger: !!meta.isDanger,
-      onClick: () => executeBuiltinAction(id, ctxInfo),
-    };
-
-    if (isHybrid && state.gridItems[id]) {
+  const pushEntry = (tok, entry) => {
+    if (isHybrid && isTokenInGrid(state, tok)) {
       dockEntries.push(entry);
     } else {
       listEntries.push(entry);
     }
-  }
+  };
 
-  // Mirrored native menu items (from Hamburger / Wand / Message More bar)
-  const aliases = state.nativeAliases || {};
-  const nativeIcons = state.nativeCustomIcons || {};
-  for (const mItem of state.mirroredNativeItems || []) {
-    if (mItem.source === 'mesbar' && !hasMessage) continue;
-    const aliasKey = `${mItem.source}::${mItem.key}`;
-    let displayLabel = aliases[aliasKey] || mItem.label;
-    let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+  for (const tok of unifiedOrder) {
+    if (tok.startsWith('builtin:')) {
+      const id = tok.slice(8);
+      const meta = BUILTIN_MAP[id];
+      if (!meta) continue;
+      if (meta.scope === 'message' && !hasMessage) continue;
+      if (meta.scope === 'latestAi' && !isLatestAi) continue;
 
-    // Smart dynamic label/icon for merged hide/unhide toggle
-    if (mItem.key === 'smart:toggle_hide') {
-      if (!aliases[aliasKey]) {
-        displayLabel = isCurrentHidden ? '显示' : '隐藏';
+      let label = meta.label;
+      let shortLabel = meta.shortLabel || meta.label;
+      let icon = meta.icon;
+
+      if (id === 'fullscreen') {
+        const fs = state.fullscreenEnabled;
+        label = fs ? '退出全屏' : '全屏模式';
+        shortLabel = fs ? '退出' : '全屏';
+        icon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
       }
-      if (!nativeIcons[aliasKey]) {
-        displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+
+      const customLbl = state.customLabels && state.customLabels[id];
+      const customIco = state.customIcons && state.customIcons[id];
+      const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
+      const dockText = customLbl ? customLbl : shortLabel;
+
+      pushEntry(tok, {
+        id: tok,
+        label: listText,
+        shortLabel: dockText,
+        tooltip: label,
+        icon: customIco || icon,
+        isDanger: !!meta.isDanger,
+        onClick: () => executeBuiltinAction(id, ctxInfo),
+      });
+    } else if (tok.startsWith('native:')) {
+      const aliasKey = tok.slice(7);
+      const mItem = mirrorMap.get(aliasKey);
+      if (!mItem) continue;
+      if (mItem.source === 'mesbar' && !hasMessage) continue;
+
+      let displayLabel = aliases[aliasKey] || mItem.label;
+      let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+
+      if (mItem.key === 'smart:toggle_hide') {
+        if (!aliases[aliasKey]) displayLabel = isCurrentHidden ? '显示' : '隐藏';
+        if (!nativeIcons[aliasKey]) displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
       }
+
+      pushEntry(tok, {
+        id: tok,
+        label: displayLabel,
+        shortLabel: displayLabel,
+        tooltip: displayLabel,
+        icon: displayIcon,
+        isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
+        onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
+      });
+    } else if (tok.startsWith('custom:')) {
+      const cid = tok.slice(7);
+      const cBtn = customMap.get(cid);
+      if (!cBtn) continue;
+      if (cBtn.scope === 'message' && !hasMessage) continue;
+
+      pushEntry(tok, {
+        id: tok,
+        label: cBtn.label,
+        shortLabel: cBtn.label,
+        tooltip: cBtn.label,
+        icon: cBtn.icon || (cBtn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
+        isDanger: false,
+        onClick: () => {
+          if (cBtn.type === 'slash') runSlashCommand(cBtn.command);
+          else if (cBtn.type === 'js') runCustomJs(cBtn, ctxInfo);
+          else runRecordedSteps(cBtn);
+        },
+      });
     }
-
-    listEntries.push({
-      id: 'mirror_' + mItem.source + '_' + mItem.key,
-      label: displayLabel,
-      shortLabel: displayLabel,
-      tooltip: displayLabel,
-      icon: displayIcon,
-      isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
-      onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
-    });
-  }
-
-  // User custom buttons (slash / recorded steps / custom JS)
-  for (const cBtn of state.customButtons || []) {
-    if (cBtn.scope === 'message' && !hasMessage) continue;
-    listEntries.push({
-      id: cBtn.id,
-      label: cBtn.label,
-      shortLabel: cBtn.label,
-      tooltip: cBtn.label,
-      icon: cBtn.icon || (cBtn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
-      isDanger: false,
-      onClick: () => {
-        if (cBtn.type === 'slash') {
-          runSlashCommand(cBtn.command);
-        } else if (cBtn.type === 'js') {
-          runCustomJs(cBtn, ctxInfo);
-        } else {
-          runRecordedSteps(cBtn);
-        }
-      },
-    });
   }
 
   return { dockEntries, listEntries };

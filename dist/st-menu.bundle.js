@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: fea1bcbc23 | 2026-12-07T02:57:16.112Z */
+/* ST Quick Menu Bundle | Build: bc3da4885c | 2026-12-07T03:01:27.089Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "fea1bcbc23";
-  const BUILD_TIME = "2026-12-07T02:57:16.112Z";
+  const BUILD_HASH = "bc3da4885c";
+  const BUILD_TIME = "2026-12-07T03:01:27.089Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -284,8 +284,10 @@ function buildDefaultState() {
     fullscreenHideSendForm: false,
     interceptNativeEdit: false,
     lastEditorMode: 'segmented', // 'segmented' | 'full'
-    // Empty by default: only built-in items explicitly added by the user live here (also defines order)
+    // Empty by default: only built-in items explicitly added by the user live here
     activeBuiltinIds: [],
+    // Unified display order across built-in ("builtin:<id>"), native ("native:<source>::<key>"), and custom ("custom:<id>")
+    menuOrder: [],
     gridItems: {},
     customLabels: {},
     customIcons: {},
@@ -319,6 +321,7 @@ const PERSIST_KEYS = [
   'interceptNativeEdit',
   'lastEditorMode',
   'activeBuiltinIds',
+  'menuOrder',
   'gridItems',
   'customLabels',
   'customIcons',
@@ -352,6 +355,8 @@ function mergeWithDefaults(parsed) {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
       } else if (key === 'activeBuiltinIds') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
+      } else if (key === 'menuOrder') {
+        merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((k) => typeof k === 'string') : [];
       } else if (key === 'mirroredNativeItems' || key === 'customButtons') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
       } else {
@@ -360,6 +365,61 @@ function mergeWithDefaults(parsed) {
     }
   }
   return merged;
+}
+
+// Compute the canonical ordered list of unified menu tokens across all 3 sources
+function getUnifiedMenuOrder(s) {
+  const validKeys = [];
+  const validSet = new Set();
+
+  for (const id of s.activeBuiltinIds || []) {
+    if (!BUILTIN_MAP[id]) continue;
+    const tok = `builtin:${id}`;
+    if (!validSet.has(tok)) {
+      validSet.add(tok);
+      validKeys.push(tok);
+    }
+  }
+  for (const m of s.mirroredNativeItems || []) {
+    const tok = `native:${m.source}::${m.key}`;
+    if (!validSet.has(tok)) {
+      validSet.add(tok);
+      validKeys.push(tok);
+    }
+  }
+  for (const c of s.customButtons || []) {
+    const tok = `custom:${c.id}`;
+    if (!validSet.has(tok)) {
+      validSet.add(tok);
+      validKeys.push(tok);
+    }
+  }
+
+  const ordered = [];
+  const seen = new Set();
+  for (const tok of s.menuOrder || []) {
+    if (validSet.has(tok) && !seen.has(tok)) {
+      seen.add(tok);
+      ordered.push(tok);
+    }
+  }
+  for (const tok of validKeys) {
+    if (!seen.has(tok)) {
+      seen.add(tok);
+      ordered.push(tok);
+    }
+  }
+  return ordered;
+}
+
+function isTokenInGrid(s, tok) {
+  const map = s.gridItems || {};
+  if (map[tok] !== undefined) return !!map[tok];
+  // Backwards compatibility for old bare builtin IDs
+  if (tok.startsWith('builtin:')) {
+    return !!map[tok.slice(8)];
+  }
+  return false;
 }
 
 function loadSyncFromLocalStorage() {
@@ -4045,103 +4105,101 @@ function buildContextMenuEntries(ctxInfo) {
 
   const dockEntries = [];
   const listEntries = [];
-  const activeBuiltins = state.activeBuiltinIds || [];
+  const unifiedOrder = getUnifiedMenuOrder(state);
+  const mirrorMap = new Map(
+    (state.mirroredNativeItems || []).map((m) => [`${m.source}::${m.key}`, m])
+  );
+  const customMap = new Map(
+    (state.customButtons || []).map((c) => [c.id, c])
+  );
+  const aliases = state.nativeAliases || {};
+  const nativeIcons = state.nativeCustomIcons || {};
+  const textMode = state.menuTextMode || 'compact';
 
-  for (const id of activeBuiltins) {
-    const meta = BUILTIN_MAP[id];
-    if (!meta) continue;
-
-    if (meta.scope === 'message' && !hasMessage) continue;
-    if (meta.scope === 'latestAi' && !isLatestAi) continue;
-
-    let label = meta.label;
-    let shortLabel = meta.shortLabel || meta.label;
-    let icon = meta.icon;
-
-    if (id === 'toggleHide') {
-      label = isCurrentHidden ? '显示消息' : '隐藏消息';
-      shortLabel = isCurrentHidden ? '显示' : '隐藏';
-      icon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
-    } else if (id === 'fullscreen') {
-      const fs = state.fullscreenEnabled;
-      label = fs ? '退出全屏' : '全屏模式';
-      shortLabel = fs ? '退出' : '全屏';
-      icon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
-    }
-
-    const customLbl = state.customLabels && state.customLabels[id];
-    const customIco = state.customIcons && state.customIcons[id];
-    const textMode = state.menuTextMode || 'compact';
-    const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
-    const dockText = customLbl ? customLbl : shortLabel;
-
-    const entry = {
-      id,
-      label: listText,
-      shortLabel: dockText,
-      tooltip: label,
-      icon: customIco || icon,
-      isDanger: !!meta.isDanger,
-      onClick: () => executeBuiltinAction(id, ctxInfo),
-    };
-
-    if (isHybrid && state.gridItems[id]) {
+  const pushEntry = (tok, entry) => {
+    if (isHybrid && isTokenInGrid(state, tok)) {
       dockEntries.push(entry);
     } else {
       listEntries.push(entry);
     }
-  }
+  };
 
-  // Mirrored native menu items (from Hamburger / Wand / Message More bar)
-  const aliases = state.nativeAliases || {};
-  const nativeIcons = state.nativeCustomIcons || {};
-  for (const mItem of state.mirroredNativeItems || []) {
-    if (mItem.source === 'mesbar' && !hasMessage) continue;
-    const aliasKey = `${mItem.source}::${mItem.key}`;
-    let displayLabel = aliases[aliasKey] || mItem.label;
-    let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+  for (const tok of unifiedOrder) {
+    if (tok.startsWith('builtin:')) {
+      const id = tok.slice(8);
+      const meta = BUILTIN_MAP[id];
+      if (!meta) continue;
+      if (meta.scope === 'message' && !hasMessage) continue;
+      if (meta.scope === 'latestAi' && !isLatestAi) continue;
 
-    // Smart dynamic label/icon for merged hide/unhide toggle
-    if (mItem.key === 'smart:toggle_hide') {
-      if (!aliases[aliasKey]) {
-        displayLabel = isCurrentHidden ? '显示' : '隐藏';
+      let label = meta.label;
+      let shortLabel = meta.shortLabel || meta.label;
+      let icon = meta.icon;
+
+      if (id === 'fullscreen') {
+        const fs = state.fullscreenEnabled;
+        label = fs ? '退出全屏' : '全屏模式';
+        shortLabel = fs ? '退出' : '全屏';
+        icon = fs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
       }
-      if (!nativeIcons[aliasKey]) {
-        displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+
+      const customLbl = state.customLabels && state.customLabels[id];
+      const customIco = state.customIcons && state.customIcons[id];
+      const listText = customLbl ? customLbl : textMode === 'full' ? label : shortLabel;
+      const dockText = customLbl ? customLbl : shortLabel;
+
+      pushEntry(tok, {
+        id: tok,
+        label: listText,
+        shortLabel: dockText,
+        tooltip: label,
+        icon: customIco || icon,
+        isDanger: !!meta.isDanger,
+        onClick: () => executeBuiltinAction(id, ctxInfo),
+      });
+    } else if (tok.startsWith('native:')) {
+      const aliasKey = tok.slice(7);
+      const mItem = mirrorMap.get(aliasKey);
+      if (!mItem) continue;
+      if (mItem.source === 'mesbar' && !hasMessage) continue;
+
+      let displayLabel = aliases[aliasKey] || mItem.label;
+      let displayIcon = nativeIcons[aliasKey] || mItem.icon || 'fa-solid fa-puzzle-piece';
+
+      if (mItem.key === 'smart:toggle_hide') {
+        if (!aliases[aliasKey]) displayLabel = isCurrentHidden ? '显示' : '隐藏';
+        if (!nativeIcons[aliasKey]) displayIcon = isCurrentHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
       }
+
+      pushEntry(tok, {
+        id: tok,
+        label: displayLabel,
+        shortLabel: displayLabel,
+        tooltip: displayLabel,
+        icon: displayIcon,
+        isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
+        onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
+      });
+    } else if (tok.startsWith('custom:')) {
+      const cid = tok.slice(7);
+      const cBtn = customMap.get(cid);
+      if (!cBtn) continue;
+      if (cBtn.scope === 'message' && !hasMessage) continue;
+
+      pushEntry(tok, {
+        id: tok,
+        label: cBtn.label,
+        shortLabel: cBtn.label,
+        tooltip: cBtn.label,
+        icon: cBtn.icon || (cBtn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
+        isDanger: false,
+        onClick: () => {
+          if (cBtn.type === 'slash') runSlashCommand(cBtn.command);
+          else if (cBtn.type === 'js') runCustomJs(cBtn, ctxInfo);
+          else runRecordedSteps(cBtn);
+        },
+      });
     }
-
-    listEntries.push({
-      id: 'mirror_' + mItem.source + '_' + mItem.key,
-      label: displayLabel,
-      shortLabel: displayLabel,
-      tooltip: displayLabel,
-      icon: displayIcon,
-      isDanger: Boolean(mItem.isDanger || mItem.selector === '.mes_del'),
-      onClick: () => triggerMirroredNativeItem(mItem, ctxInfo),
-    });
-  }
-
-  // User custom buttons (slash / recorded steps / custom JS)
-  for (const cBtn of state.customButtons || []) {
-    if (cBtn.scope === 'message' && !hasMessage) continue;
-    listEntries.push({
-      id: cBtn.id,
-      label: cBtn.label,
-      shortLabel: cBtn.label,
-      tooltip: cBtn.label,
-      icon: cBtn.icon || (cBtn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
-      isDanger: false,
-      onClick: () => {
-        if (cBtn.type === 'slash') {
-          runSlashCommand(cBtn.command);
-        } else if (cBtn.type === 'js') {
-          runCustomJs(cBtn, ctxInfo);
-        } else {
-          runRecordedSteps(cBtn);
-        }
-      },
-    });
   }
 
   return { dockEntries, listEntries };
@@ -4818,10 +4876,10 @@ function mountSettingsDrawer() {
     overlay.classList.add('is-open');
   }
 
-  // === Tab 2: Active Menu Items (empty by default; user adds only what they want) ===
+  // === Tab 2: Unified Menu Items Manager (Built-in + Native Mirrored + Custom) ===
   function renderItemsTab() {
     const s = store.get();
-    const activeIds = s.activeBuiltinIds || [];
+    const unified = getUnifiedMenuOrder(s);
 
     contentEl.innerHTML = `
       <div class="stqm-card stqm-card-tight">
@@ -4830,10 +4888,13 @@ function mountSettingsDrawer() {
             <i class="fa-solid fa-plus"></i> 添加内置功能
           </button>
           ${
-            activeIds.length
-              ? `<button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-items-clear">清空</button>`
+            unified.length
+              ? `<button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-items-clear">清空菜单</button>`
               : ''
           }
+        </div>
+        <div class="stqm-row-desc">
+          所有已加入长按菜单的项目（内置 / 原生精简 / 自定义）都在这里统一排布、设为宫格和自定义图标文字。
         </div>
         <div class="stqm-item-list"></div>
       </div>
@@ -4841,33 +4902,69 @@ function mountSettingsDrawer() {
 
     const listEl = contentEl.querySelector('.stqm-item-list');
 
+    function resolveTokenDisplay(cur, tok) {
+      if (tok.startsWith('builtin:')) {
+        const id = tok.slice(8);
+        const meta = BUILTIN_MAP[id];
+        if (!meta) return null;
+        const customLbl = cur.customLabels && cur.customLabels[id];
+        const customIco = cur.customIcons && cur.customIcons[id];
+        return {
+          name: customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label,
+          rawLabel: meta.label,
+          icon: customIco || meta.icon,
+          badge: '内置',
+        };
+      }
+      if (tok.startsWith('native:')) {
+        const aliasKey = tok.slice(7);
+        const m = (cur.mirroredNativeItems || []).find((x) => `${x.source}::${x.key}` === aliasKey);
+        if (!m) return null;
+        const badge = m.source === 'mesbar' ? '消息栏' : m.source === 'hamburger' ? '汉堡' : '魔法棒';
+        const displayName = (cur.nativeAliases && cur.nativeAliases[aliasKey]) || m.label;
+        const displayIcon = (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece';
+        return {
+          name: displayName,
+          rawLabel: m.label,
+          icon: displayIcon,
+          badge,
+        };
+      }
+      if (tok.startsWith('custom:')) {
+        const cid = tok.slice(7);
+        const c = (cur.customButtons || []).find((x) => x.id === cid);
+        if (!c) return null;
+        return {
+          name: c.label,
+          rawLabel: c.label,
+          icon: c.icon || (c.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
+          badge: '自定义',
+        };
+      }
+      return null;
+    }
+
     function populateItemRows() {
       const cur = store.get();
-      const ids = cur.activeBuiltinIds || [];
+      const tokens = getUnifiedMenuOrder(cur);
 
-      if (!ids.length) {
+      if (!tokens.length) {
         listEl.innerHTML =
           '<div class="stqm-empty-hint">菜单当前为空。<br/>点击上方「添加内置功能」，或在「原生精简 / 自定义」中按需添加。</div>';
         return;
       }
 
-      listEl.innerHTML = ids
-        .map((id, idx) => {
-          const meta = BUILTIN_MAP[id];
-          if (!meta) return '';
-          const inDock = !!cur.gridItems[id];
-          const customLbl = cur.customLabels && cur.customLabels[id];
-          const customIco = cur.customIcons && cur.customIcons[id];
-          const displayIcon = customIco || meta.icon;
-          const displayName = customLbl ? `${customLbl} (${meta.shortLabel || meta.label})` : meta.label;
-          const scopeBadge =
-            meta.scope === 'latestAi' ? '最新AI' : meta.scope === 'message' ? '消息' : '全局';
+      listEl.innerHTML = tokens
+        .map((tok, idx) => {
+          const info = resolveTokenDisplay(cur, tok);
+          if (!info) return '';
+          const inDock = isTokenInGrid(cur, tok);
           return `
-            <div class="stqm-item-row" data-id="${id}">
+            <div class="stqm-item-row" data-tok="${escapeHtml(tok)}">
               <div class="stqm-item-main">
-                <i class="${escapeHtml(displayIcon)} stqm-item-ico"></i>
-                <span class="stqm-item-name" title="${escapeHtml(meta.label)}">${escapeHtml(displayName)}</span>
-                <span class="stqm-mini-tag">${scopeBadge}</span>
+                <i class="${escapeHtml(info.icon)} stqm-item-ico"></i>
+                <span class="stqm-item-name" title="${escapeHtml(info.rawLabel)}">${escapeHtml(info.name)}</span>
+                <span class="stqm-mini-tag">${info.badge}</span>
               </div>
               <div class="stqm-item-ctrls">
                 <button type="button" class="stqm-icon-btn stqm-item-rename" title="自定义图标与文字">
@@ -4875,8 +4972,8 @@ function mountSettingsDrawer() {
                 </button>
                 <button type="button" class="stqm-chip-btn stqm-item-dock ${inDock ? 'is-active' : ''}" title="置顶到高频宫格区">宫格</button>
                 <button type="button" class="stqm-icon-btn stqm-item-up" title="上移" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-up"></i></button>
-                <button type="button" class="stqm-icon-btn stqm-item-down" title="下移" ${idx === ids.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-down"></i></button>
-                <button type="button" class="stqm-icon-btn is-danger stqm-item-remove" title="从菜单移出"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="stqm-icon-btn stqm-item-down" title="下移" ${idx === tokens.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-down"></i></button>
+                <button type="button" class="stqm-icon-btn is-danger stqm-item-remove" title="从长按菜单移出"><i class="fa-solid fa-xmark"></i></button>
               </div>
             </div>
           `;
@@ -4902,37 +4999,73 @@ function mountSettingsDrawer() {
 
     const clearBtn = contentEl.querySelector('.stqm-items-clear');
     if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
-        store.update({ activeBuiltinIds: [] });
+      clearBtn.addEventListener('click', async () => {
+        const ok = await openConfirmDialog({
+          title: '清空长按菜单',
+          message: '将移除所有已加入长按菜单的内置项和原生镜像项（自定义按钮会保留在「自定义」页，不会删除原生隐藏规则）。确定继续？',
+          confirmText: '清空',
+          cancelText: '取消',
+          danger: true,
+        });
+        if (!ok) return;
+        store.update({ activeBuiltinIds: [], mirroredNativeItems: [], menuOrder: [] });
         renderItemsTab();
-        notify('info', '已清空内置菜单项');
+        notify('info', '已清空长按菜单');
       });
     }
 
-    listEl.addEventListener('click', (e) => {
+    listEl.addEventListener('click', async (e) => {
       const row = e.target.closest('.stqm-item-row');
       if (!row) return;
-      const id = row.dataset.id;
+      const tok = row.dataset.tok;
       const cur = store.get();
 
       if (e.target.closest('.stqm-item-remove')) {
-        const nextIds = (cur.activeBuiltinIds || []).filter((x) => x !== id);
-        store.update({ activeBuiltinIds: nextIds });
+        if (tok.startsWith('builtin:')) {
+          const id = tok.slice(8);
+          store.update({
+            activeBuiltinIds: (cur.activeBuiltinIds || []).filter((x) => x !== id),
+            menuOrder: getUnifiedMenuOrder(cur).filter((x) => x !== tok),
+          });
+        } else if (tok.startsWith('native:')) {
+          const aliasKey = tok.slice(7);
+          store.update({
+            mirroredNativeItems: (cur.mirroredNativeItems || []).filter((m) => `${m.source}::${m.key}` !== aliasKey),
+            menuOrder: getUnifiedMenuOrder(cur).filter((x) => x !== tok),
+          });
+        } else if (tok.startsWith('custom:')) {
+          const cid = tok.slice(7);
+          const target = (cur.customButtons || []).find((c) => c.id === cid);
+          const ok = await openConfirmDialog({
+            title: '删除自定义按钮',
+            message: `确定要删除自定义按钮「${target ? target.label : cid}」吗？`,
+            confirmText: '删除',
+            cancelText: '取消',
+            danger: true,
+          });
+          if (!ok) return;
+          store.update({
+            customButtons: (cur.customButtons || []).filter((c) => c.id !== cid),
+            menuOrder: getUnifiedMenuOrder(cur).filter((x) => x !== tok),
+          });
+        }
         row.remove();
-        if (!nextIds.length) renderItemsTab();
+        if (!getUnifiedMenuOrder(store.get()).length) renderItemsTab();
         else syncReorderDisabledState();
         return;
       }
 
       if (e.target.closest('.stqm-item-rename')) {
-        const meta = BUILTIN_MAP[id];
-        openIconLabelDialog({
-          title: '自定义图标与文字',
-          subtitle: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
-          defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
-          defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
-          placeholder: '输入自定义短字，如：重roll',
-        }).then((res) => {
+        if (tok.startsWith('builtin:')) {
+          const id = tok.slice(8);
+          const meta = BUILTIN_MAP[id];
+          const res = await openIconLabelDialog({
+            title: '自定义图标与文字',
+            subtitle: `原功能：${meta.label}（默认短字：${meta.shortLabel || meta.label}，文字留空恢复默认）`,
+            defaultLabel: (cur.customLabels && cur.customLabels[id]) || '',
+            defaultIcon: (cur.customIcons && cur.customIcons[id]) || meta.icon,
+            placeholder: '输入自定义短字',
+          });
           if (!res) return;
           const latest = store.get();
           const nextLabels = { ...(latest.customLabels || {}) };
@@ -4942,32 +5075,71 @@ function mountSettingsDrawer() {
           if (res.icon && res.icon !== meta.icon) nextIcons[id] = res.icon;
           else delete nextIcons[id];
           store.update({ customLabels: nextLabels, customIcons: nextIcons });
+        } else if (tok.startsWith('native:')) {
+          const aliasKey = tok.slice(7);
+          const m = (cur.mirroredNativeItems || []).find((x) => `${x.source}::${x.key}` === aliasKey);
+          if (!m) return;
+          const res = await openIconLabelDialog({
+            title: '自定义图标与文字',
+            subtitle: `原项：${m.label}（文字留空恢复默认）`,
+            defaultLabel: (cur.nativeAliases && cur.nativeAliases[aliasKey]) || '',
+            defaultIcon: (cur.nativeCustomIcons && cur.nativeCustomIcons[aliasKey]) || m.icon || 'fa-solid fa-puzzle-piece',
+            placeholder: '输入简短名称',
+          });
+          if (!res) return;
+          const latest = store.get();
+          const nextAliases = { ...(latest.nativeAliases || {}) };
+          const nextIcons = { ...(latest.nativeCustomIcons || {}) };
+          if (res.label) nextAliases[aliasKey] = res.label;
+          else delete nextAliases[aliasKey];
+          if (res.icon) nextIcons[aliasKey] = res.icon;
+          else delete nextIcons[aliasKey];
+          store.update({ nativeAliases: nextAliases, nativeCustomIcons: nextIcons });
+        } else if (tok.startsWith('custom:')) {
+          const cid = tok.slice(7);
+          const c = (cur.customButtons || []).find((x) => x.id === cid);
+          if (!c) return;
+          const res = await openIconLabelDialog({
+            title: '自定义图标与名称',
+            defaultLabel: c.label,
+            defaultIcon: c.icon || 'fa-solid fa-bolt',
+            placeholder: '按钮名称',
+          });
+          if (!res) return;
+          const latest = store.get();
+          store.update({
+            customButtons: (latest.customButtons || []).map((x) =>
+              x.id === cid ? { ...x, label: res.label || c.label, icon: res.icon || c.icon } : x
+            ),
+          });
+        }
+
+        const updatedInfo = resolveTokenDisplay(store.get(), tok);
+        if (updatedInfo) {
           const nameEl = row.querySelector('.stqm-item-name');
           const icoEl = row.querySelector('.stqm-item-ico');
-          if (nameEl) {
-            nameEl.textContent = res.label ? `${res.label} (${meta.shortLabel || meta.label})` : meta.label;
-          }
-          if (icoEl) {
-            icoEl.className = `${res.icon || meta.icon} stqm-item-ico`;
-          }
-        });
+          if (nameEl) nameEl.textContent = updatedInfo.name;
+          if (icoEl) icoEl.className = `${updatedInfo.icon} stqm-item-ico`;
+        }
         return;
       }
 
       const dockBtn = e.target.closest('.stqm-item-dock');
       if (dockBtn) {
-        const nextVal = !cur.gridItems[id];
-        store.update({ gridItems: { ...cur.gridItems, [id]: nextVal } });
+        const nextVal = !isTokenInGrid(cur, tok);
+        const nextGrid = { ...(cur.gridItems || {}), [tok]: nextVal };
+        if (tok.startsWith('builtin:')) delete nextGrid[tok.slice(8)];
+        store.update({ gridItems: nextGrid });
         dockBtn.classList.toggle('is-active', nextVal);
         return;
       }
 
       if (e.target.closest('.stqm-item-up')) {
-        const nextIds = (cur.activeBuiltinIds || []).slice();
-        const idx = nextIds.indexOf(id);
+        const order = getUnifiedMenuOrder(cur);
+        const idx = order.indexOf(tok);
         if (idx > 0) {
-          [nextIds[idx - 1], nextIds[idx]] = [nextIds[idx], nextIds[idx - 1]];
-          store.update({ activeBuiltinIds: nextIds });
+          [order[idx - 1], order[idx]] = [order[idx], order[idx - 1]];
+          store.update({ menuOrder: order });
           const prevRow = row.previousElementSibling;
           if (prevRow) listEl.insertBefore(row, prevRow);
           syncReorderDisabledState();
@@ -4976,11 +5148,11 @@ function mountSettingsDrawer() {
       }
 
       if (e.target.closest('.stqm-item-down')) {
-        const nextIds = (cur.activeBuiltinIds || []).slice();
-        const idx = nextIds.indexOf(id);
-        if (idx >= 0 && idx < nextIds.length - 1) {
-          [nextIds[idx + 1], nextIds[idx]] = [nextIds[idx], nextIds[idx + 1]];
-          store.update({ activeBuiltinIds: nextIds });
+        const order = getUnifiedMenuOrder(cur);
+        const idx = order.indexOf(tok);
+        if (idx >= 0 && idx < order.length - 1) {
+          [order[idx + 1], order[idx]] = [order[idx], order[idx + 1]];
+          store.update({ menuOrder: order });
           const nextRow = row.nextElementSibling;
           if (nextRow) listEl.insertBefore(nextRow, row);
           syncReorderDisabledState();

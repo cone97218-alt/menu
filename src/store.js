@@ -16,8 +16,10 @@ function buildDefaultState() {
     fullscreenHideSendForm: false,
     interceptNativeEdit: false,
     lastEditorMode: 'segmented', // 'segmented' | 'full'
-    // Empty by default: only built-in items explicitly added by the user live here (also defines order)
+    // Empty by default: only built-in items explicitly added by the user live here
     activeBuiltinIds: [],
+    // Unified display order across built-in ("builtin:<id>"), native ("native:<source>::<key>"), and custom ("custom:<id>")
+    menuOrder: [],
     gridItems: {},
     customLabels: {},
     customIcons: {},
@@ -51,6 +53,7 @@ const PERSIST_KEYS = [
   'interceptNativeEdit',
   'lastEditorMode',
   'activeBuiltinIds',
+  'menuOrder',
   'gridItems',
   'customLabels',
   'customIcons',
@@ -84,6 +87,8 @@ function mergeWithDefaults(parsed) {
         merged[key] = parsed[key] && typeof parsed[key] === 'object' ? { ...parsed[key] } : {};
       } else if (key === 'activeBuiltinIds') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((id) => Boolean(BUILTIN_MAP[id])) : [];
+      } else if (key === 'menuOrder') {
+        merged[key] = Array.isArray(parsed[key]) ? parsed[key].filter((k) => typeof k === 'string') : [];
       } else if (key === 'mirroredNativeItems' || key === 'customButtons') {
         merged[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
       } else {
@@ -92,6 +97,61 @@ function mergeWithDefaults(parsed) {
     }
   }
   return merged;
+}
+
+// Compute the canonical ordered list of unified menu tokens across all 3 sources
+function getUnifiedMenuOrder(s) {
+  const validKeys = [];
+  const validSet = new Set();
+
+  for (const id of s.activeBuiltinIds || []) {
+    if (!BUILTIN_MAP[id]) continue;
+    const tok = `builtin:${id}`;
+    if (!validSet.has(tok)) {
+      validSet.add(tok);
+      validKeys.push(tok);
+    }
+  }
+  for (const m of s.mirroredNativeItems || []) {
+    const tok = `native:${m.source}::${m.key}`;
+    if (!validSet.has(tok)) {
+      validSet.add(tok);
+      validKeys.push(tok);
+    }
+  }
+  for (const c of s.customButtons || []) {
+    const tok = `custom:${c.id}`;
+    if (!validSet.has(tok)) {
+      validSet.add(tok);
+      validKeys.push(tok);
+    }
+  }
+
+  const ordered = [];
+  const seen = new Set();
+  for (const tok of s.menuOrder || []) {
+    if (validSet.has(tok) && !seen.has(tok)) {
+      seen.add(tok);
+      ordered.push(tok);
+    }
+  }
+  for (const tok of validKeys) {
+    if (!seen.has(tok)) {
+      seen.add(tok);
+      ordered.push(tok);
+    }
+  }
+  return ordered;
+}
+
+function isTokenInGrid(s, tok) {
+  const map = s.gridItems || {};
+  if (map[tok] !== undefined) return !!map[tok];
+  // Backwards compatibility for old bare builtin IDs
+  if (tok.startsWith('builtin:')) {
+    return !!map[tok.slice(8)];
+  }
+  return false;
 }
 
 function loadSyncFromLocalStorage() {
