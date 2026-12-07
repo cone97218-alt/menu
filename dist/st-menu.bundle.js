@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: b05c868627 | 2026-12-07T03:24:39.189Z */
+/* ST Quick Menu Bundle | Build: ee095221dd | 2026-12-07T03:30:12.299Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "b05c868627";
-  const BUILD_TIME = "2026-12-07T03:24:39.189Z";
+  const BUILD_HASH = "ee095221dd";
+  const BUILD_TIME = "2026-12-07T03:30:12.299Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -70,6 +70,15 @@ const BUILTIN_ITEMS = [
     icon: 'fa-solid fa-file-pen',
     scope: 'message',
     category: 'tools',
+  },
+  {
+    id: 'deleteMessage',
+    label: '删除当前消息',
+    shortLabel: '删除',
+    icon: 'fa-regular fa-trash-can',
+    scope: 'message',
+    category: 'tools',
+    isDanger: true,
   },
   {
     id: 'manageMessages',
@@ -4062,6 +4071,25 @@ async function executeBuiltinAction(actionId, ctxInfo) {
       case 'editFull': {
         if (mesId == null) return;
         openEnhancedEditor(mesId, { mode: 'full', clickedTextSnippet });
+        break;
+      }
+
+      case 'deleteMessage': {
+        if (mesId == null || !stCtx?.chat?.[mesId]) return;
+        const confirmed = await openConfirmDialog({
+          title: '删除消息',
+          message: `确定要永久删除当前第 #${mesId} 楼消息吗？此操作无法撤销。`,
+          confirmText: '确认删除',
+          cancelText: '取消',
+          danger: true,
+        });
+        if (!confirmed) return;
+        if (typeof stCtx.deleteMessage === 'function') {
+          await stCtx.deleteMessage(mesId, undefined, false);
+        } else {
+          await deleteMessagesBatch([mesId]);
+        }
+        notify('success', `已删除第 #${mesId} 楼消息`);
         break;
       }
 

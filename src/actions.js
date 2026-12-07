@@ -140,6 +140,25 @@ async function executeBuiltinAction(actionId, ctxInfo) {
         break;
       }
 
+      case 'deleteMessage': {
+        if (mesId == null || !stCtx?.chat?.[mesId]) return;
+        const confirmed = await openConfirmDialog({
+          title: '删除消息',
+          message: `确定要永久删除当前第 #${mesId} 楼消息吗？此操作无法撤销。`,
+          confirmText: '确认删除',
+          cancelText: '取消',
+          danger: true,
+        });
+        if (!confirmed) return;
+        if (typeof stCtx.deleteMessage === 'function') {
+          await stCtx.deleteMessage(mesId, undefined, false);
+        } else {
+          await deleteMessagesBatch([mesId]);
+        }
+        notify('success', `已删除第 #${mesId} 楼消息`);
+        break;
+      }
+
       case 'manageMessages': {
         openMessageManagerModal(mesId);
         break;

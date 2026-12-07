@@ -66,6 +66,15 @@ const BUILTIN_ITEMS = [
     category: 'tools',
   },
   {
+    id: 'deleteMessage',
+    label: '删除当前消息',
+    shortLabel: '删除',
+    icon: 'fa-regular fa-trash-can',
+    scope: 'message',
+    category: 'tools',
+    isDanger: true,
+  },
+  {
     id: 'manageMessages',
     label: '批量管理消息',
     shortLabel: '管理',
