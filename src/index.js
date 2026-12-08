@@ -96,6 +96,7 @@ function catalogEntryForNative(source, item, state, mirrored) {
     hidden: Boolean(catalogHiddenMap(source, state)[item.key]),
     inMenu: mirrored.has(`${source}::${item.key}`),
     stable: item.stable !== false,
+    external: Boolean(item.external),
     available: true,
   };
 }
@@ -150,67 +151,107 @@ function listCatalogButtons(ctxInfo) {
   }
 }
 
+function parseCatalogId(id) {
+  const token = String(id || '');
+  if (token.startsWith('builtin:')) return { kind: 'builtin', key: token.slice(8), id: token };
+  if (token.startsWith('custom:')) return { kind: 'custom', key: token.slice(7), id: token };
+  if (token.startsWith('native:')) {
+    const rest = token.slice(7);
+    const sep = rest.indexOf('::');
+    return {
+      kind: 'native',
+      source: sep >= 0 ? rest.slice(0, sep) : rest,
+      key: sep >= 0 ? rest.slice(sep + 2) : '',
+      id: token,
+    };
+  }
+  return { kind: 'unknown', key: '', id: token };
+}
+
+function unavailableCatalogEntry(id) {
+  return {
+    id,
+    source: 'unknown',
+    key: '',
+    label: '',
+    icon: '',
+    scope: 'global',
+    hidden: false,
+    inMenu: false,
+    stable: true,
+    external: false,
+    available: false,
+  };
+}
+
 /** Companion API: resolve only the given ids (cheap, used for header re-render). */
 function resolveCatalogButtons(ids, ctxInfo) {
   if (!Array.isArray(ids) || !ids.length) return [];
   const ctx = buildCompanionContext(ctxInfo);
   const state = store.get();
   const mirrored = new Set((state.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
-  const out = [];
+  const parsed = ids.map((raw) => parseCatalogId(raw));
 
-  for (const rawId of ids) {
-    const id = String(rawId || '');
-    const unavailable = { id, source: 'unknown', key: '', label: '', icon: '', scope: 'global', hidden: false, inMenu: false, stable: true, available: false };
-    if (!id) { out.push(unavailable); continue; }
+  // 每个来源最多扫描一次（而不是每个 id 扫一遍）
+  const scans = {};
+  for (const entry of parsed) {
+    if (entry.kind !== 'native') continue;
+    if (entry.source === 'wand' && !scans.wand) scans.wand = scanWandItems();
+    else if (entry.source === 'hamburger' && !scans.hamburger) scans.hamburger = scanHamburgerItems();
+    else if (entry.source === 'qr' && !scans.qr) scans.qr = scanQrButtons();
+  }
 
-    if (id.startsWith('builtin:')) {
-      const key = id.slice(8);
-      const meta = BUILTIN_MAP[key];
-      if (!meta) { out.push(unavailable); continue; }
-      out.push({
-        id, source: 'builtin', key,
-        label: meta.shortLabel || meta.label || key,
+  return parsed.map((entry) => {
+    if (entry.kind === 'builtin') {
+      const meta = BUILTIN_MAP[entry.key];
+      if (!meta) return unavailableCatalogEntry(entry.id);
+      return {
+        id: entry.id,
+        source: 'builtin',
+        key: entry.key,
+        label: meta.shortLabel || meta.label || entry.key,
         icon: meta.icon || 'fa-solid fa-circle',
         scope: meta.scope === 'message' ? 'message' : 'global',
         hidden: false,
-        inMenu: (state.activeBuiltinIds || []).includes(key),
+        inMenu: (state.activeBuiltinIds || []).includes(entry.key),
         stable: true,
+        external: false,
         available: true,
-      });
-      continue;
+      };
     }
-
-    if (id.startsWith('custom:')) {
-      const key = id.slice(7);
-      const c = (state.customButtons || []).find((x) => x.id === key);
-      if (!c) { out.push(unavailable); continue; }
-      out.push({
-        id, source: 'custom', key,
-        label: c.label || '自定义动作',
-        icon: c.icon || (c.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
-        scope: c.scope === 'message' ? 'message' : 'global',
+    if (entry.kind === 'custom') {
+      const btn = (state.customButtons || []).find((x) => x.id === entry.key);
+      if (!btn) return unavailableCatalogEntry(entry.id);
+      return {
+        id: entry.id,
+        source: 'custom',
+        key: entry.key,
+        label: btn.label || '自定义动作',
+        icon: btn.icon || (btn.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
+        scope: btn.scope === 'message' ? 'message' : 'global',
         hidden: false,
         inMenu: true,
         stable: true,
+        external: false,
         available: true,
-      });
-      continue;
+      };
     }
-
-    if (id.startsWith('native:')) {
-      const rest = id.slice(7);
-      const sep = rest.indexOf('::');
-      const source = sep >= 0 ? rest.slice(0, sep) : rest;
-      const key = sep >= 0 ? rest.slice(sep + 2) : '';
-      const item = findNativeItemByKey(source, key, ctx);
-      if (!item) { out.push(unavailable); continue; }
-      out.push(catalogEntryForNative(source, item, state, mirrored));
-      continue;
+    if (entry.kind === 'native') {
+      let item = null;
+      if (entry.source === 'mesbar') {
+        item = findNativeItemByKey('mesbar', entry.key, ctx);
+      } else {
+        const list = scans[entry.source];
+        item = (list && list.find((it) => it.key === entry.key)) || null;
+        // 真 QR 即使当前不在栏里（整条 QR 栏被隐藏），也能靠「集名+数字 id」直接解析
+        if (!item && entry.source === 'qr') item = findNativeItemByKey('qr', entry.key, ctx);
+        if (!item && !list) item = findNativeItemByKey(entry.source, entry.key, ctx);
+      }
+      if (!item) return unavailableCatalogEntry(entry.id);
+      return catalogEntryForNative(entry.source, item, state, mirrored);
     }
-
-    out.push(unavailable);
-  }
-  return out;
+    return unavailableCatalogEntry(entry.id);
+  });
 }
 
 /** Companion API: execute one catalog id. */
@@ -286,6 +327,9 @@ function bootstrap() {
   setupContextMenuListeners();
   mountSettingsDrawer();
 
+  // 任何偏好变化（别名/图标/镜像/自定义按钮）都让 companion 端缓存失效
+  store.subscribe(() => bumpCatalogRevision());
+
   // Hydrate newer preferences from IndexedDB if localStorage was full on previous session
   store.hydrateFromIDB().then((hydrated) => {
     if (!hydrated || lifecycle.disposed) return;
@@ -303,6 +347,8 @@ function bootstrap() {
     hideMenu: hideContextMenu,
     rescanNativeMenus: applyNativeMenuFilters,
     // Companion integration: one registry, one executor — no duplicated business logic.
+    apiVersion: 2,
+    getRevision: getCatalogRevision,
     listActions: listMenuActions,
     runAction: runMenuAction,
     // Full catalog of every detected button (floor bar / hamburger / wand / QR + builtin/custom)
