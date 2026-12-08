@@ -311,6 +311,19 @@ function qrIconName(icon) {
   return `fa-solid ${raw}`;
 }
 
+const FA_STYLE_CLASSES = new Set(['fa-solid', 'fa-regular', 'fa-light', 'fa-thin', 'fa-duotone', 'fa-brands', 'fas', 'far', 'fab']);
+const FA_HELPER_RE = /^fa-(?:fw|spin|pulse|beat|fade|beat-fade|bounce|shake|flip|rotate|border|lg|sm|xs|2x|3x|4x|5x|6x|7x|8x|9x|10x|inverse|stack|layers|ul|li|pull-left|pull-right)$/;
+
+// 从任意节点读出 FontAwesome 图标名（如 fa-solid fa-wallet）；没有图标返回空串。
+function faIconOf(node) {
+  if (!node || !node.classList) return '';
+  const classes = Array.from(node.classList);
+  const name = classes.find((c) => /^fa-/.test(c) && !FA_STYLE_CLASSES.has(c) && !FA_HELPER_RE.test(c));
+  if (!name) return '';
+  const style = classes.find((c) => FA_STYLE_CLASSES.has(c));
+  return `${style || 'fa-solid'} ${name}`;
+}
+
 function qrButtonLabel(el) {
   const lbl = el.querySelector('.qr--button-label');
   const text = ((lbl ? lbl.textContent : '') || el.textContent || '').replace(/\s+/g, ' ').trim();
@@ -318,13 +331,24 @@ function qrButtonLabel(el) {
   return String(el.getAttribute('title') || '').split('\n')[0].trim();
 }
 
+// 真 QR 的图标在 .qr--button-icon；扩展自己塞的裸按钮通常直接写 <i class="fa-solid fa-x">，
+// 也可能把图标类挂在按钮自身上，这里三种都找，找不到返回空串交给调用方用文字首字代替。
 function qrButtonIcon(el) {
   const ico = el.querySelector('.qr--button-icon');
   if (ico && !ico.classList.contains('qr--hidden')) {
-    const name = extractFaIcon(ico);
+    const name = faIconOf(ico);
     if (name) return name;
   }
-  return 'fa-solid fa-bolt';
+  const own = faIconOf(el);
+  if (own) return own;
+  const nodes = el.querySelectorAll('i, svg, [class*="fa-"]');
+  for (const node of nodes) {
+    if (node.classList && node.classList.contains('qr--button-expander')) continue;
+    if (node.classList && node.classList.contains('qr--button-label')) continue;
+    const name = faIconOf(node);
+    if (name) return name;
+  }
+  return '';
 }
 
 function collectQrElements() {  const out = [];
@@ -412,7 +436,7 @@ function scanQrButtons() {
           source: 'qr',
           rawLabel: label.slice(0, 48),
           label: (aliases[`qr::${key}`] || label).slice(0, 48),
-          icon: customIcons[`qr::${key}`] || qrIconName(qr.icon) || qrButtonIcon(el),
+          icon: customIcons[`qr::${key}`] || qrIconName(qr.icon) || qrButtonIcon(el) || '',
           el,
           selector: '',
           isDanger: false,
@@ -434,7 +458,7 @@ function scanQrButtons() {
       source: 'qr',
       rawLabel: label.slice(0, 48),
       label: (aliases[`qr::${key}`] || label).slice(0, 48),
-      icon: customIcons[`qr::${key}`] || qrButtonIcon(el),
+      icon: customIcons[`qr::${key}`] || qrButtonIcon(el) || '',
       el,
       selector: '',
       isDanger: false,
@@ -531,7 +555,7 @@ function findNativeItemByKey(source, key, ctxInfo) {
         source: 'qr',
         label: ((store.get().nativeAliases || {})[`qr::${key}`] || label).slice(0, 48),
         rawLabel: label.slice(0, 48),
-        icon: (store.get().nativeCustomIcons || {})[`qr::${key}`] || qrIconName(qr.icon) || 'fa-solid fa-bolt',
+        icon: (store.get().nativeCustomIcons || {})[`qr::${key}`] || qrIconName(qr.icon) || '',
         el: null,
         selector: '',
         isDanger: false,

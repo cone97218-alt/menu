@@ -91,7 +91,7 @@ function catalogEntryForNative(source, item, state, mirrored) {
     source,
     key: item.key,
     label: item.label,
-    icon: item.icon || 'fa-solid fa-circle',
+    icon: item.icon || '',
     scope: source === 'mesbar' ? 'message' : 'global',
     hidden: Boolean(catalogHiddenMap(source, state)[item.key]),
     inMenu: mirrored.has(`${source}::${item.key}`),
