@@ -29,6 +29,7 @@ function buildDefaultState() {
     hiddenHamburger: {},
     hiddenWand: {},
     hiddenMesbar: {},
+    hiddenQr: {},
     // Custom Chinese aliases & icons for native menu items: map of "source::key" -> value
     nativeAliases: {},
     nativeCustomIcons: {},
@@ -64,6 +65,7 @@ const PERSIST_KEYS = [
   'hiddenHamburger',
   'hiddenWand',
   'hiddenMesbar',
+  'hiddenQr',
   'nativeAliases',
   'nativeCustomIcons',
   'mirroredNativeItems',
@@ -83,6 +85,7 @@ function mergeWithDefaults(parsed) {
         key === 'hiddenHamburger' ||
         key === 'hiddenWand' ||
         key === 'hiddenMesbar' ||
+        key === 'hiddenQr' ||
         key === 'nativeAliases' ||
         key === 'nativeCustomIcons' ||
         key === 'customLabels' ||

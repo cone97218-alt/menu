@@ -2,24 +2,27 @@
 
 function renderSettingsNativeTab(contentEl, onRerender) {
   const s = store.get();
-  const { hamburger, wand, mesbar } = scanNativeMenus();
+  const { hamburger, wand, mesbar, qr } = scanNativeMenus();
   const mirroredSet = new Set((s.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
 
   const getHiddenMap = (curState, source) => {
     if (source === 'hamburger') return curState.hiddenHamburger || {};
     if (source === 'wand') return curState.hiddenWand || {};
+    if (source === 'qr') return curState.hiddenQr || {};
     return curState.hiddenMesbar || {};
   };
 
   const getStoreMapKey = (source) => {
     if (source === 'hamburger') return 'hiddenHamburger';
     if (source === 'wand') return 'hiddenWand';
+    if (source === 'qr') return 'hiddenQr';
     return 'hiddenMesbar';
   };
 
   const getListBySource = (source) => {
     if (source === 'hamburger') return hamburger;
     if (source === 'wand') return wand;
+    if (source === 'qr') return qr;
     return mesbar;
   };
 
@@ -53,7 +56,7 @@ function renderSettingsNativeTab(contentEl, onRerender) {
             `;
           })
           .join('')
-      : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : '未检测到条目'}</div>`;
+      : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : (source === 'qr' ? '未检测到 QR 按钮，请确认 QR 栏已开启后点右上角重扫' : '未检测到条目')}</div>`;
 
     return `
       <div class="stqm-card stqm-card-tight" data-native-group="${source}">
@@ -82,6 +85,7 @@ function renderSettingsNativeTab(contentEl, onRerender) {
     ${buildGroupHtml('消息更多操作栏', 'fa-solid fa-ellipsis', 'mesbar', mesbar)}
     ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}
     ${buildGroupHtml('魔法棒菜单', 'fa-solid fa-wand-magic-sparkles', 'wand', wand)}
+    ${buildGroupHtml('QR 快捷按钮', 'fa-solid fa-bolt', 'qr', qr)}
   `;
 
   function updateGroupStat(source) {
@@ -98,7 +102,7 @@ function renderSettingsNativeTab(contentEl, onRerender) {
   contentEl.querySelector('.stqm-nat-rescan').addEventListener('click', () => {
     applyNativeMenuFilters();
     if (typeof onRerender === 'function') onRerender();
-    notify('info', '已重新扫描消息栏、汉堡与魔法棒菜单');
+    notify('info', '已重新扫描消息栏、汉堡、魔法棒与 QR 栏');
   });
 
   contentEl.querySelectorAll('button[data-bulk]').forEach((btn) => {

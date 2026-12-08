@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: aa15257544 | 2026-12-08T03:08:19.776Z */
+/* ST Quick Menu Bundle | Build: 634feae606 | 2026-12-08T03:36:23.516Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "aa15257544";
-  const BUILD_TIME = "2026-12-08T03:08:19.776Z";
+  const BUILD_HASH = "634feae606";
+  const BUILD_TIME = "2026-12-08T03:36:23.516Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -400,6 +400,7 @@ function buildDefaultState() {
     hiddenHamburger: {},
     hiddenWand: {},
     hiddenMesbar: {},
+    hiddenQr: {},
     // Custom Chinese aliases & icons for native menu items: map of "source::key" -> value
     nativeAliases: {},
     nativeCustomIcons: {},
@@ -435,6 +436,7 @@ const PERSIST_KEYS = [
   'hiddenHamburger',
   'hiddenWand',
   'hiddenMesbar',
+  'hiddenQr',
   'nativeAliases',
   'nativeCustomIcons',
   'mirroredNativeItems',
@@ -454,6 +456,7 @@ function mergeWithDefaults(parsed) {
         key === 'hiddenHamburger' ||
         key === 'hiddenWand' ||
         key === 'hiddenMesbar' ||
+        key === 'hiddenQr' ||
         key === 'nativeAliases' ||
         key === 'nativeCustomIcons' ||
         key === 'customLabels' ||
@@ -2935,6 +2938,256 @@ function scanMesbarButtons() {
   return items;
 }
 
+// === QR bar scanning ===
+// 真 Quick Reply 通过 ST 公开 API 拿「集名 + 数字 id」作为身份，执行也走 API；
+// 扩展自己塞进 QR 栏的裸按钮在 DOM 里没有任何 id，只能用可见文字当身份，标记为外部按钮。
+function getQuickReplyApi() {
+  try {
+    const api = host.quickReplyApi;
+    if (api && typeof api.listQuickReplies === 'function' && typeof api.getQrByLabel === 'function') return api;
+  } catch {}
+  return null;
+}
+
+function qrIconName(icon) {
+  const raw = String(icon || '').trim();
+  if (!raw) return '';
+  if (/\bfa-(solid|regular|brands|light|thin|duotone)\b/.test(raw)) return raw;
+  return `fa-solid ${raw}`;
+}
+
+function qrButtonLabel(el) {
+  const lbl = el.querySelector('.qr--button-label');
+  const text = ((lbl ? lbl.textContent : '') || el.textContent || '').replace(/\s+/g, ' ').trim();
+  if (text) return text;
+  return String(el.getAttribute('title') || '').split('\n')[0].trim();
+}
+
+function qrButtonIcon(el) {
+  const ico = el.querySelector('.qr--button-icon');
+  if (ico && !ico.classList.contains('qr--hidden')) {
+    const name = extractFaIcon(ico);
+    if (name) return name;
+  }
+  return 'fa-solid fa-bolt';
+}
+
+function collectQrElements() {  const out = [];
+  for (const rootId of ['qr--bar', 'qr--popout']) {
+    const root = doc.getElementById(rootId);
+    if (!root) continue;
+    root.querySelectorAll('.qr--button').forEach((el) => {
+      if (!el || el.classList.contains('qr--button-expander')) return;
+      if (el.classList.contains('stqm-ignore')) return;
+      if (el.classList.contains('displayNone') || el.classList.contains('hidden')) return;
+      out.push(el);
+    });
+  }
+  return out;
+}
+
+// 当前真正显示在 QR 栏里的集名（全局 + 聊天 + 角色）。优先读 ST 的链接表以拿到角色集，
+// 读不到时退回官方 API 的两个列表。
+function collectVisibleQrSetNames(api) {
+  try {
+    const settings = api.settings;
+    if (settings) {
+      const links = [
+        ...(settings.config?.setList || []),
+        ...(settings.chatConfig?.setList || []),
+        ...(settings.charConfig?.setList || []),
+      ].filter((link) => link && link.isVisible !== false && link.set && link.set.name);
+      if (links.length) {
+        const names = [];
+        for (const link of links) {
+          if (!names.includes(link.set.name)) names.push(link.set.name);
+        }
+        return names;
+      }
+    }
+  } catch {}
+  const names = [];
+  for (const fn of ['listGlobalSets', 'listChatSets']) {
+    try {
+      for (const name of (api[fn]() || [])) {
+        if (name && !names.includes(name)) names.push(name);
+      }
+    } catch {}
+  }
+  return names;
+}
+
+function scanQrButtons() {
+  const api = getQuickReplyApi();
+  const elements = collectQrElements();
+  const usedEls = new Set();
+  const seenKeys = new Set();
+  const items = [];
+  const state = store.get();
+  const aliases = state.nativeAliases || {};
+  const customIcons = state.nativeCustomIcons || {};
+
+  const push = (item) => {
+    if (seenKeys.has(item.key)) return;
+    seenKeys.add(item.key);
+    items.push(item);
+  };
+
+  // 1) 真 Quick Reply：以「集名 + 数字 id」为身份；只有当前确实显示在 QR 栏里的才收录。
+  if (api) {
+    for (const setName of collectVisibleQrSetNames(api)) {
+      let labels = [];
+      try { labels = api.listQuickReplies(setName) || []; } catch { continue; }
+      for (const rawLabel of labels) {
+        let qr = null;
+        try { qr = api.getQrByLabel(setName, rawLabel); } catch {}
+        if (!qr || qr.isHidden) continue;
+        const key = `set:${setName}|id:${qr.id}`;
+        if (seenKeys.has(key)) continue;
+        const label = String(qr.label ?? rawLabel);
+        let el = null;
+        for (const cand of elements) {
+          if (usedEls.has(cand)) continue;
+          if (qrButtonLabel(cand) === label) { el = cand; break; }
+        }
+        if (!el) continue; // 该集当前没显示在 QR 栏
+        usedEls.add(el);
+        push({
+          key,
+          source: 'qr',
+          rawLabel: label.slice(0, 48),
+          label: (aliases[`qr::${key}`] || label).slice(0, 48),
+          icon: customIcons[`qr::${key}`] || qrIconName(qr.icon) || qrButtonIcon(el),
+          el,
+          selector: '',
+          isDanger: false,
+          stable: true,
+        });
+      }
+    }
+  }
+
+  // 2) 外部注入的裸按钮：没有 API 身份，只能用可见文字（重名时加序号）。
+  for (const el of elements) {
+    if (usedEls.has(el)) continue;
+    const label = qrButtonLabel(el) || 'QR 按钮';
+    let key = `raw:${label.slice(0, 60)}`;
+    let n = 2;
+    while (seenKeys.has(key)) key = `raw:${label.slice(0, 60)}#${n++}`;
+    push({
+      key,
+      source: 'qr',
+      rawLabel: label.slice(0, 48),
+      label: (aliases[`qr::${key}`] || label).slice(0, 48),
+      icon: customIcons[`qr::${key}`] || qrButtonIcon(el),
+      el,
+      selector: '',
+      isDanger: false,
+      stable: false,
+    });
+  }
+
+  return items;
+}
+
+// 定点查找（不给每个按钮做完整扫描），供顶栏按 id 解析使用
+function findNativeItemByKey(source, key, ctxInfo) {
+  if (!key) return null;
+  if (source === 'wand') {
+    const container = doc.getElementById('extensionsMenu');
+    if (!container) return null;
+    const kids = Array.from(container.children);
+    for (let i = 0; i < kids.length; i++) {
+      const meta = extractItemMeta(kids[i], 'wand', i);
+      if (meta.key === key) return meta;
+    }
+    return null;
+  }
+  if (source === 'hamburger') {
+    const container = doc.querySelector('#options .options-content') || doc.getElementById('options');
+    if (!container) return null;
+    const kids = Array.from(container.children);
+    for (let i = 0; i < kids.length; i++) {
+      const meta = extractItemMeta(kids[i], 'hamburger', i);
+      if (meta.key === key) return meta;
+    }
+    return null;
+  }
+  if (source === 'mesbar') {
+    const mesEl = ctxInfo && ctxInfo.mesEl;
+    if (!mesEl) return null;
+    const nodes = mesEl.querySelectorAll('.extraMesButtons > .mes_button, .extraMesButtons > button, .extraMesButtons > div, .mes_buttons > .mes_button');
+    for (const btn of nodes) {
+      if (btn.classList.contains('extraMesButtonsHint')) continue;
+      if (btn.classList.contains('mes_edit_done') || btn.classList.contains('mes_edit_cancel')) continue;
+      if (btn.classList.contains('mes_edit_delete') || btn.classList.contains('mes_edit_add')) continue;
+      if (btn.classList.contains('mes_hide') || btn.classList.contains('mes_unhide')) {
+        if (key === 'smart:toggle_hide' || key === 'sel:.mes_hide' || key === 'sel:.mes_unhide') {
+          return {
+            key,
+            source: 'mesbar',
+            label: '隐藏/显示消息',
+            rawLabel: '隐藏/显示消息',
+            icon: 'fa-regular fa-eye-slash',
+            selector: '.mes_hide, .mes_unhide',
+            el: btn,
+            isDanger: false,
+            stable: true,
+          };
+        }
+        continue;
+      }
+      const selector = extractMesbarSelector(btn);
+      if (!selector) continue;
+      const itemKey = `sel:${selector}`;
+      if (itemKey !== key) continue;
+      const firstSpecificClass = Array.from(btn.classList).find((c) => MESBAR_CLASS_ZH[c]);
+      const titleAttr = (btn.getAttribute('title') || btn.getAttribute('aria-label') || '').trim();
+      const textAttr = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      const rawLabel = titleAttr || textAttr || firstSpecificClass || selector.replace(/^\./, '');
+      const label = (store.get().nativeAliases || {})[`mesbar::${key}`]
+        || (firstSpecificClass && MESBAR_CLASS_ZH[firstSpecificClass])
+        || translateNativeLabel(rawLabel);
+      return {
+        key,
+        source: 'mesbar',
+        label: String(label).slice(0, 48),
+        rawLabel: rawLabel.slice(0, 48),
+        icon: (store.get().nativeCustomIcons || {})[`mesbar::${key}`] || extractFaIcon(btn),
+        selector,
+        el: btn,
+        isDanger: selector === '.mes_del',
+        stable: true,
+      };
+    }
+    return null;
+  }
+  if (source === 'qr') {
+    const match = String(key).match(/^set:(.+)\|id:(\d+)$/);
+    if (match) {
+      const api = getQuickReplyApi();
+      if (!api) return null;
+      let qr = null;
+      try { qr = api.getQrByLabel(match[1], Number(match[2])); } catch {}
+      if (!qr) return null;
+      const label = String(qr.label || '');
+      return {
+        key,
+        source: 'qr',
+        label: ((store.get().nativeAliases || {})[`qr::${key}`] || label).slice(0, 48),
+        rawLabel: label.slice(0, 48),
+        icon: (store.get().nativeCustomIcons || {})[`qr::${key}`] || qrIconName(qr.icon) || 'fa-solid fa-bolt',
+        el: null,
+        selector: '',
+        isDanger: false,
+        stable: true,
+      };
+    }
+    return scanQrButtons().find((it) => it.key === key) || null;
+  }
+  return null;
+}
+
 function scanNativeMenus() {
   const hamburger = [];
   const wand = [];
@@ -2958,7 +3211,8 @@ function scanNativeMenus() {
   });
 
   const mesbar = scanMesbarButtons();
-  return { hamburger, wand, mesbar };
+  const qr = scanQrButtons();
+  return { hamburger, wand, mesbar, qr };
 }
 
 function applyMesbarFilterStyle(hiddenMesbar) {
@@ -2978,7 +3232,8 @@ function applyNativeMenuFilters() {
   const state = store.get();
   const hiddenH = state.hiddenHamburger || {};
   const hiddenW = state.hiddenWand || {};
-  const { hamburger, wand } = scanNativeMenus();
+  const hiddenQ = state.hiddenQr || {};
+  const { hamburger, wand, qr } = scanNativeMenus();
 
   for (const item of hamburger) {
     if (hiddenH[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
@@ -2987,6 +3242,13 @@ function applyNativeMenuFilters() {
 
   for (const item of wand) {
     if (hiddenW[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
+    else item.el.removeAttribute('data-stqm-native-hidden');
+  }
+
+  // QR 按钮会在切换 QR 集时整组重建，所以每次扫描都重新贴一遍隐藏标记
+  for (const item of qr) {
+    if (!item.el) continue;
+    if (hiddenQ[item.key]) item.el.setAttribute('data-stqm-native-hidden', '1');
     else item.el.removeAttribute('data-stqm-native-hidden');
   }
 
@@ -3051,6 +3313,39 @@ async function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
     return true;
   }
 
+  if (mirrorItem.source === 'qr') {
+    const key = String(mirrorItem.key || '');
+    const match = key.match(/^set:(.+)\|id:(\d+)$/);
+    if (match) {
+      const api = getQuickReplyApi();
+      if (api && typeof api.executeQuickReply === 'function') {
+        let qr = null;
+        try { qr = api.getQrByLabel(match[1], Number(match[2])); } catch {}
+        if (!qr) {
+          notify('warning', `未找到 QR「${mirrorItem.label || key}」，该 QR 集可能已切换`);
+          return false;
+        }
+        try {
+          await api.executeQuickReply(match[1], Number(match[2]));
+          return true;
+        } catch (err) {
+          notify('error', `QR「${mirrorItem.label || key}」执行失败: ${(err && err.message) || err}`);
+          return false;
+        }
+      }
+    }
+    // 外部裸按钮：只能按当前 DOM 里的同名按钮点击
+    const items = scanQrButtons();
+    const hit = items.find((it) => it.key === key)
+      || (mirrorItem.label ? items.find((it) => it.label === mirrorItem.label || it.rawLabel === mirrorItem.label) : null);
+    if (hit && hit.el) {
+      triggerClick(hit.el);
+      return true;
+    }
+    notify('warning', `未找到 QR 按钮「${mirrorItem.label || key}」`);
+    return false;
+  }
+
   const { hamburger, wand } = scanNativeMenus();
   const list = mirrorItem.source === 'hamburger' ? hamburger : wand;
   let target = list.find((it) => it.key === mirrorItem.key);
@@ -3075,6 +3370,7 @@ async function triggerMirroredNativeItem(mirrorItem, ctxInfo) {
 
 function setupNativeMenuObservers() {
   let debounceTimer = null;
+  const observed = new WeakSet();
   const scheduleApply = () => {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
@@ -3083,17 +3379,25 @@ function setupNativeMenuObservers() {
   };
 
   const observeTarget = (el) => {
-    if (!el) return;
+    if (!el || observed.has(el)) return;
+    observed.add(el);
     const obs = new host.MutationObserver(scheduleApply);
     obs.observe(el, { childList: true, subtree: true });
     trackObserver(obs);
   };
 
-  observeTarget(doc.getElementById('options'));
-  observeTarget(doc.getElementById('extensionsMenu'));
+  const observeAll = () => {
+    observeTarget(doc.getElementById('options'));
+    observeTarget(doc.getElementById('extensionsMenu'));
+    observeTarget(doc.getElementById('qr--bar'));
+    observeTarget(doc.getElementById('qr--popout'));
+  };
 
-  const t1 = setTimeout(() => { if (!lifecycle.disposed) applyNativeMenuFilters(); }, 1000);
-  const t2 = setTimeout(() => { if (!lifecycle.disposed) applyNativeMenuFilters(); }, 3000);
+  observeAll();
+
+  // QR 栏与魔法棒由其他扩展延后创建，补挂两次观察器
+  const t1 = setTimeout(() => { if (!lifecycle.disposed) { observeAll(); applyNativeMenuFilters(); } }, 1000);
+  const t2 = setTimeout(() => { if (!lifecycle.disposed) { observeAll(); applyNativeMenuFilters(); } }, 3000);
   addCleanup(() => {
     clearTimeout(debounceTimer);
     clearTimeout(t1);
@@ -5267,24 +5571,27 @@ function renderSettingsItemsTab(contentEl, onRerender) {
 
 function renderSettingsNativeTab(contentEl, onRerender) {
   const s = store.get();
-  const { hamburger, wand, mesbar } = scanNativeMenus();
+  const { hamburger, wand, mesbar, qr } = scanNativeMenus();
   const mirroredSet = new Set((s.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
 
   const getHiddenMap = (curState, source) => {
     if (source === 'hamburger') return curState.hiddenHamburger || {};
     if (source === 'wand') return curState.hiddenWand || {};
+    if (source === 'qr') return curState.hiddenQr || {};
     return curState.hiddenMesbar || {};
   };
 
   const getStoreMapKey = (source) => {
     if (source === 'hamburger') return 'hiddenHamburger';
     if (source === 'wand') return 'hiddenWand';
+    if (source === 'qr') return 'hiddenQr';
     return 'hiddenMesbar';
   };
 
   const getListBySource = (source) => {
     if (source === 'hamburger') return hamburger;
     if (source === 'wand') return wand;
+    if (source === 'qr') return qr;
     return mesbar;
   };
 
@@ -5318,7 +5625,7 @@ function renderSettingsNativeTab(contentEl, onRerender) {
             `;
           })
           .join('')
-      : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : '未检测到条目'}</div>`;
+      : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : (source === 'qr' ? '未检测到 QR 按钮，请确认 QR 栏已开启后点右上角重扫' : '未检测到条目')}</div>`;
 
     return `
       <div class="stqm-card stqm-card-tight" data-native-group="${source}">
@@ -5347,6 +5654,7 @@ function renderSettingsNativeTab(contentEl, onRerender) {
     ${buildGroupHtml('消息更多操作栏', 'fa-solid fa-ellipsis', 'mesbar', mesbar)}
     ${buildGroupHtml('汉堡菜单', 'fa-solid fa-bars', 'hamburger', hamburger)}
     ${buildGroupHtml('魔法棒菜单', 'fa-solid fa-wand-magic-sparkles', 'wand', wand)}
+    ${buildGroupHtml('QR 快捷按钮', 'fa-solid fa-bolt', 'qr', qr)}
   `;
 
   function updateGroupStat(source) {
@@ -5363,7 +5671,7 @@ function renderSettingsNativeTab(contentEl, onRerender) {
   contentEl.querySelector('.stqm-nat-rescan').addEventListener('click', () => {
     applyNativeMenuFilters();
     if (typeof onRerender === 'function') onRerender();
-    notify('info', '已重新扫描消息栏、汉堡与魔法棒菜单');
+    notify('info', '已重新扫描消息栏、汉堡、魔法棒与 QR 栏');
   });
 
   contentEl.querySelectorAll('button[data-bulk]').forEach((btn) => {
@@ -5896,6 +6204,188 @@ async function runMenuAction(token, ctxInfo) {
   }
 }
 
+// === Full button catalog for companion scripts (ST-PageRed reader header) ===
+// No merging and no guessing: every detected button from every surface is reported as-is.
+function catalogHiddenMap(source, state) {
+  if (source === 'hamburger') return state.hiddenHamburger || {};
+  if (source === 'wand') return state.hiddenWand || {};
+  if (source === 'mesbar') return state.hiddenMesbar || {};
+  if (source === 'qr') return state.hiddenQr || {};
+  return {};
+}
+
+function catalogEntryForNative(source, item, state, mirrored) {
+  return {
+    id: `native:${source}::${item.key}`,
+    source,
+    key: item.key,
+    label: item.label,
+    icon: item.icon || 'fa-solid fa-circle',
+    scope: source === 'mesbar' ? 'message' : 'global',
+    hidden: Boolean(catalogHiddenMap(source, state)[item.key]),
+    inMenu: mirrored.has(`${source}::${item.key}`),
+    stable: item.stable !== false,
+    available: true,
+  };
+}
+
+/** Companion API: every detected button on every surface, as-is (no merging). */
+function listCatalogButtons(ctxInfo) {
+  try {
+    const state = store.get();
+    const mirrored = new Set((state.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
+    const { hamburger, wand, mesbar, qr } = scanNativeMenus();
+    const out = [];
+    for (const it of mesbar) out.push(catalogEntryForNative('mesbar', it, state, mirrored));
+    for (const it of hamburger) out.push(catalogEntryForNative('hamburger', it, state, mirrored));
+    for (const it of wand) out.push(catalogEntryForNative('wand', it, state, mirrored));
+    for (const it of qr) out.push(catalogEntryForNative('qr', it, state, mirrored));
+
+    for (const id of Object.keys(BUILTIN_MAP)) {
+      const meta = BUILTIN_MAP[id];
+      if (!meta) continue;
+      out.push({
+        id: `builtin:${id}`,
+        source: 'builtin',
+        key: id,
+        label: meta.shortLabel || meta.label || id,
+        icon: meta.icon || 'fa-solid fa-circle',
+        scope: meta.scope === 'message' ? 'message' : 'global',
+        hidden: false,
+        inMenu: (state.activeBuiltinIds || []).includes(id),
+        stable: true,
+        available: true,
+      });
+    }
+    for (const c of state.customButtons || []) {
+      if (!c || !c.id) continue;
+      out.push({
+        id: `custom:${c.id}`,
+        source: 'custom',
+        key: c.id,
+        label: c.label || '自定义动作',
+        icon: c.icon || (c.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
+        scope: c.scope === 'message' ? 'message' : 'global',
+        hidden: false,
+        inMenu: true,
+        stable: true,
+        available: true,
+      });
+    }
+    return out;
+  } catch (err) {
+    console.warn('[ST-Menu] listButtons failed:', err);
+    return [];
+  }
+}
+
+/** Companion API: resolve only the given ids (cheap, used for header re-render). */
+function resolveCatalogButtons(ids, ctxInfo) {
+  if (!Array.isArray(ids) || !ids.length) return [];
+  const ctx = buildCompanionContext(ctxInfo);
+  const state = store.get();
+  const mirrored = new Set((state.mirroredNativeItems || []).map((m) => `${m.source}::${m.key}`));
+  const out = [];
+
+  for (const rawId of ids) {
+    const id = String(rawId || '');
+    const unavailable = { id, source: 'unknown', key: '', label: '', icon: '', scope: 'global', hidden: false, inMenu: false, stable: true, available: false };
+    if (!id) { out.push(unavailable); continue; }
+
+    if (id.startsWith('builtin:')) {
+      const key = id.slice(8);
+      const meta = BUILTIN_MAP[key];
+      if (!meta) { out.push(unavailable); continue; }
+      out.push({
+        id, source: 'builtin', key,
+        label: meta.shortLabel || meta.label || key,
+        icon: meta.icon || 'fa-solid fa-circle',
+        scope: meta.scope === 'message' ? 'message' : 'global',
+        hidden: false,
+        inMenu: (state.activeBuiltinIds || []).includes(key),
+        stable: true,
+        available: true,
+      });
+      continue;
+    }
+
+    if (id.startsWith('custom:')) {
+      const key = id.slice(7);
+      const c = (state.customButtons || []).find((x) => x.id === key);
+      if (!c) { out.push(unavailable); continue; }
+      out.push({
+        id, source: 'custom', key,
+        label: c.label || '自定义动作',
+        icon: c.icon || (c.type === 'js' ? 'fa-solid fa-code' : 'fa-solid fa-bolt'),
+        scope: c.scope === 'message' ? 'message' : 'global',
+        hidden: false,
+        inMenu: true,
+        stable: true,
+        available: true,
+      });
+      continue;
+    }
+
+    if (id.startsWith('native:')) {
+      const rest = id.slice(7);
+      const sep = rest.indexOf('::');
+      const source = sep >= 0 ? rest.slice(0, sep) : rest;
+      const key = sep >= 0 ? rest.slice(sep + 2) : '';
+      const item = findNativeItemByKey(source, key, ctx);
+      if (!item) { out.push(unavailable); continue; }
+      out.push(catalogEntryForNative(source, item, state, mirrored));
+      continue;
+    }
+
+    out.push(unavailable);
+  }
+  return out;
+}
+
+/** Companion API: execute one catalog id. */
+async function runCatalogButton(id, ctxInfo) {
+  const token = String(id || '');
+  if (!token) return false;
+  try {
+    const ctx = buildCompanionContext(ctxInfo);
+    const state = store.get();
+    if (token.startsWith('builtin:')) {
+      await executeBuiltinAction(token.slice(8), ctx);
+      return true;
+    }
+    if (token.startsWith('custom:')) {
+      const key = token.slice(7);
+      const btn = (state.customButtons || []).find((x) => x.id === key);
+      if (!btn) {
+        notify('warning', '该自定义按钮已被删除');
+        return false;
+      }
+      if (btn.type === 'slash') await runSlashCommand(btn.command);
+      else if (btn.type === 'js') await runCustomJs(btn, ctx);
+      else await runRecordedSteps(btn);
+      return true;
+    }
+    if (token.startsWith('native:')) {
+      const rest = token.slice(7);
+      const sep = rest.indexOf('::');
+      const source = sep >= 0 ? rest.slice(0, sep) : rest;
+      const key = sep >= 0 ? rest.slice(sep + 2) : '';
+      const item = findNativeItemByKey(source, key, ctx);
+      if (!item) {
+        notify('warning', '该按钮当前不可用（QR 集或扩展可能已切换）');
+        return false;
+      }
+      const ok = await triggerMirroredNativeItem({ source, key, label: item.label, selector: item.selector }, ctx);
+      return ok !== false;
+    }
+    return false;
+  } catch (err) {
+    console.error('[ST-Menu] runButton failed:', token, err);
+    notify('error', '操作执行失败: ' + (err?.message || String(err)));
+    return false;
+  }
+}
+
 function bootstrap() {
   // Clean up any previous instance before mounting
   if (typeof host[RUNTIME_SYM] === 'function') {
@@ -5944,6 +6434,10 @@ function bootstrap() {
     // Companion integration: one registry, one executor — no duplicated business logic.
     listActions: listMenuActions,
     runAction: runMenuAction,
+    // Full catalog of every detected button (floor bar / hamburger / wand / QR + builtin/custom)
+    listButtons: listCatalogButtons,
+    resolveButtons: resolveCatalogButtons,
+    runButton: runCatalogButton,
     dispose: disposeRuntime,
   };
   addCleanup(() => {
