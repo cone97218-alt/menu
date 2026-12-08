@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: b05a455cc9 | 2026-12-07T16:15:26.728Z */
+/* ST Quick Menu Bundle | Build: aa15257544 | 2026-12-08T03:08:19.776Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "b05a455cc9";
-  const BUILD_TIME = "2026-12-07T16:15:26.728Z";
+  const BUILD_HASH = "aa15257544";
+  const BUILD_TIME = "2026-12-08T03:08:19.776Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -5821,6 +5821,81 @@ function mountSettingsDrawer() {
 // ===== MODULE: index.js =====
 // Entry point & idempotent lifecycle bootstrap
 
+/**
+ * Normalise a context descriptor coming from a companion script (e.g. ST-PageRed's
+ * reader header). Everything is optional: a bare message element is enough.
+ */
+function buildCompanionContext(ctxInfo) {
+  const info = ctxInfo || {};
+  const mesEl = info.mesEl || null;
+  let mesId = Number.isFinite(Number(info.mesId)) && info.mesId !== null ? Number(info.mesId) : null;
+  if (mesId == null && mesEl) {
+    const parsed = Number(mesEl.getAttribute('mesid'));
+    mesId = Number.isFinite(parsed) ? parsed : null;
+  }
+  const hasMessage = typeof info.hasMessage === 'boolean'
+    ? info.hasMessage
+    : Boolean(mesEl && mesId != null);
+  const isUser = typeof info.isUser === 'boolean'
+    ? info.isUser
+    : Boolean(mesEl && mesEl.getAttribute('is_user') === 'true');
+  const isLatest = typeof info.isLatest === 'boolean'
+    ? info.isLatest
+    : Boolean(mesEl && mesEl.classList.contains('last_mes'));
+  return {
+    hasMessage,
+    mesId,
+    mesEl,
+    isLatest,
+    isUser,
+    isLatestAi: isLatest && !isUser,
+    clickedTextSnippet: typeof info.clickedTextSnippet === 'string' ? info.clickedTextSnippet : '',
+  };
+}
+
+/**
+ * Companion API: list every entry the context menu would show for this context.
+ * Returns plain descriptors (token + display meta) so other scripts never have to
+ * duplicate the scan / alias / icon logic, and never store a stale copy of it.
+ */
+function listMenuActions(ctxInfo) {
+  try {
+    const ctx = buildCompanionContext(ctxInfo);
+    const { dockEntries, listEntries } = buildContextMenuEntries(ctx);
+    return [...dockEntries, ...listEntries].map((entry) => ({
+      token: entry.id,
+      label: entry.label,
+      shortLabel: entry.shortLabel || entry.label,
+      tooltip: entry.tooltip || entry.label,
+      icon: entry.icon || 'fa-solid fa-circle',
+      danger: Boolean(entry.isDanger),
+    }));
+  } catch (err) {
+    console.warn('[ST-Menu] listActions failed:', err);
+    return [];
+  }
+}
+
+/** Companion API: execute one token previously returned by listMenuActions(). */
+async function runMenuAction(token, ctxInfo) {
+  if (!token) return false;
+  try {
+    const ctx = buildCompanionContext(ctxInfo);
+    const { dockEntries, listEntries } = buildContextMenuEntries(ctx);
+    const entry = [...dockEntries, ...listEntries].find((item) => item.id === token);
+    if (!entry) {
+      notify('warning', '该操作当前不可用');
+      return false;
+    }
+    await entry.onClick();
+    return true;
+  } catch (err) {
+    console.error('[ST-Menu] runAction failed:', token, err);
+    notify('error', '操作执行失败: ' + (err?.message || String(err)));
+    return false;
+  }
+}
+
 function bootstrap() {
   // Clean up any previous instance before mounting
   if (typeof host[RUNTIME_SYM] === 'function') {
@@ -5860,12 +5935,15 @@ function bootstrap() {
     mountSettingsDrawer();
   });
 
-  // Expose minimal public API for future companion scripts (e.g., refactored read plugin)
+  // Expose minimal public API for companion scripts (e.g. refactored read plugin)
   host.STQuickMenu = {
     version: BUILD_HASH,
     openEditor: openEnhancedEditor,
     hideMenu: hideContextMenu,
     rescanNativeMenus: applyNativeMenuFilters,
+    // Companion integration: one registry, one executor — no duplicated business logic.
+    listActions: listMenuActions,
+    runAction: runMenuAction,
     dispose: disposeRuntime,
   };
   addCleanup(() => {
