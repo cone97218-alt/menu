@@ -1205,6 +1205,22 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   justify-content: space-between;
   font-size: 12.5px;
   font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+#stqm-settings-root .stqm-card.is-collapsed .stqm-native-list {
+  display: none;
+}
+
+#stqm-settings-root .stqm-group-chevron {
+  font-size: 10px;
+  opacity: 0.6;
+  transition: transform 0.16s ease;
+}
+
+#stqm-settings-root .stqm-card.is-collapsed .stqm-group-chevron {
+  transform: rotate(-90deg);
 }
 
 #stqm-settings-root .stqm-group-heading {

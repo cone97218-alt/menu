@@ -30,6 +30,8 @@ function buildDefaultState() {
     hiddenWand: {},
     hiddenMesbar: {},
     hiddenQr: {},
+    // 原生精简页各分组的折叠状态：true = 折叠（默认），false = 展开
+    nativeGroupCollapsed: {},
     // Custom Chinese aliases & icons for native menu items: map of "source::key" -> value
     nativeAliases: {},
     nativeCustomIcons: {},
@@ -66,6 +68,7 @@ const PERSIST_KEYS = [
   'hiddenWand',
   'hiddenMesbar',
   'hiddenQr',
+  'nativeGroupCollapsed',
   'nativeAliases',
   'nativeCustomIcons',
   'mirroredNativeItems',
@@ -86,6 +89,7 @@ function mergeWithDefaults(parsed) {
         key === 'hiddenWand' ||
         key === 'hiddenMesbar' ||
         key === 'hiddenQr' ||
+        key === 'nativeGroupCollapsed' ||
         key === 'nativeAliases' ||
         key === 'nativeCustomIcons' ||
         key === 'customLabels' ||

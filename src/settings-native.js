@@ -29,6 +29,8 @@ function renderSettingsNativeTab(contentEl, onRerender) {
   const buildGroupHtml = (title, icon, source, items) => {
     const hiddenMap = getHiddenMap(s, source);
     const hiddenCount = items.filter((it) => hiddenMap[it.key]).length;
+    // 默认折叠，只有显式记成 false 才展开
+    const collapsed = (s.nativeGroupCollapsed || {})[source] !== false;
     const rows = items.length
       ? items
           .map((it) => {
@@ -59,9 +61,10 @@ function renderSettingsNativeTab(contentEl, onRerender) {
       : `<div class="stqm-empty-hint">${source === 'mesbar' ? '当前聊天暂无消息，发送或打开对话后点右上角重扫' : (source === 'qr' ? '未检测到 QR 按钮，请确认 QR 栏已开启后点右上角重扫' : '未检测到条目')}</div>`;
 
     return `
-      <div class="stqm-card stqm-card-tight" data-native-group="${source}">
+      <div class="stqm-card stqm-card-tight${collapsed ? ' is-collapsed' : ''}" data-native-group="${source}">
         <div class="stqm-group-title">
           <span class="stqm-group-heading">
+            <i class="fa-solid fa-chevron-down stqm-group-chevron"></i>
             <i class="${icon}"></i> ${title}
             <span class="stqm-mini-tag stqm-group-stat">${items.length}项 · 隐藏${hiddenCount}</span>
           </span>
@@ -103,6 +106,19 @@ function renderSettingsNativeTab(contentEl, onRerender) {
     applyNativeMenuFilters();
     if (typeof onRerender === 'function') onRerender();
     notify('info', '已重新扫描消息栏、汉堡、魔法棒与 QR 栏');
+  });
+
+  // 分组折叠：点标题栏切换，状态写入 store（下次打开保持）
+  contentEl.querySelectorAll('[data-native-group]').forEach((card) => {
+    const source = card.dataset.nativeGroup;
+    const head = card.querySelector('.stqm-group-title');
+    if (!head) return;
+    head.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const collapsed = card.classList.toggle('is-collapsed');
+      const map = { ...(store.get().nativeGroupCollapsed || {}), [source]: collapsed };
+      store.update({ nativeGroupCollapsed: map });
+    });
   });
 
   contentEl.querySelectorAll('button[data-bulk]').forEach((btn) => {
