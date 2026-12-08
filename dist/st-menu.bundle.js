@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: 999e1bfa45 | 2026-12-08T03:49:14.323Z */
+/* ST Quick Menu Bundle | Build: 91043cb1a3 | 2026-12-08T03:51:40.519Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "999e1bfa45";
-  const BUILD_TIME = "2026-12-08T03:49:14.323Z";
+  const BUILD_HASH = "91043cb1a3";
+  const BUILD_TIME = "2026-12-08T03:51:40.519Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -6450,8 +6450,11 @@ function resolveCatalogButtons(ids, ctxInfo) {
       } else {
         const list = scans[entry.source];
         item = (list && list.find((it) => it.key === entry.key)) || null;
-        // 真 QR 即使当前不在栏里（整条 QR 栏被隐藏），也能靠「集名+数字 id」直接解析
-        if (!item && entry.source === 'qr') item = findNativeItemByKey('qr', entry.key, ctx);
+        // 真 QR 即使当前不在栏里（整条 QR 栏被隐藏），也能靠「集名+数字 id」直接解析；
+        // 裸按钮只在本次扫描里找，避免找不到时再扫一遍。
+        if (!item && entry.source === 'qr' && /^set:/.test(entry.key)) {
+          item = findNativeItemByKey('qr', entry.key, ctx);
+        }
         if (!item && !list) item = findNativeItemByKey(entry.source, entry.key, ctx);
       }
       if (!item) return unavailableCatalogEntry(entry.id);
