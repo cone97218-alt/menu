@@ -873,9 +873,42 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-radius: 8px;
   background: color-mix(in srgb, var(--stqm-fg, var(--SmartThemeBodyColor, #fff)) 6%, transparent);
   font-size: 13px;
+  cursor: pointer;
+}
+
+.stqm-strip-row-cb {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+}
+
+.stqm-strip-row:not(.is-on) .stqm-strip-row-label {
+  opacity: 0.5;
+}
+
+.stqm-strip-pickbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 6px;
+}
+
+.stqm-strip-pickinfo {
+  font-size: 11px;
+  opacity: 0.62;
+}
+
+.stqm-strip-pickbtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .stqm-strip-row-label {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;

@@ -130,7 +130,7 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
     <div class="stqm-card">
       <div class="stqm-card-title">批量清理标签</div>
       <div class="stqm-row-desc" style="margin-bottom:8px;">
-        编辑器顶部扫帚按钮会按下列规则一次性删掉整块内容（分段 / 全文两种模式都可用）。每行一组：只写标签名时匹配带任意属性的同名标签；也可写「开标签 =&gt; 闭标签」匹配任意包裹标记。
+        编辑器顶部扫帚按钮会按下列规则删掉整块内容（分段 / 全文两种模式都可用）。清理时可逐条勾选本次只清哪几组，默认全选。每行一组：只写标签名时匹配带任意属性的同名标签；也可写「开标签 =&gt; 闭标签」匹配任意包裹标记。
       </div>
       <textarea class="stqm-textarea stqm-strip-tags-input" rows="6" placeholder="think&#10;&lt;状态栏&gt; =&gt; &lt;/状态栏&gt;"></textarea>
       <div class="stqm-row-desc" style="margin-top:6px;"># 或 // 开头的行视为注释；失焦即保存。</div>

@@ -198,6 +198,13 @@ function openStripTagDialog({ text, groups, invalid }) {
         </div>
         <div class="stqm-dialog-body">
           <div class="stqm-row-desc stqm-strip-summary"></div>
+          <div class="stqm-strip-pickbar">
+            <span class="stqm-strip-pickinfo"></span>
+            <div class="stqm-strip-pickbtns">
+              <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-strip-all">全选</button>
+              <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-strip-none">全不选</button>
+            </div>
+          </div>
           <div class="stqm-strip-list"></div>
           <label class="stqm-strip-opt">
             <input type="checkbox" class="stqm-strip-opt-shell" />
@@ -213,7 +220,7 @@ function openStripTagDialog({ text, groups, invalid }) {
               <span class="stqm-strip-opt-desc">从没有结束标记的开标签一直删到文末</span>
             </span>
           </label>
-          <div class="stqm-row-desc stqm-strip-hint">规则在 「设置 → 消息菜单 → 常规 → 批量清理标签」 中维护，清理后可点底部「还原」回到修改前。</div>
+          <div class="stqm-row-desc stqm-strip-hint">逐条勾选本次要清的规则组即可（默认全选）；规则在 「设置 → 消息菜单 → 常规 → 批量清理标签」 中维护，清理后可点底部「还原」回到修改前。</div>
         </div>
         <div class="stqm-dialog-footer">
           <button type="button" class="stqm-btn stqm-btn-ghost stqm-dialog-cancel">取消</button>
@@ -224,46 +231,60 @@ function openStripTagDialog({ text, groups, invalid }) {
 
     const summaryEl = overlay.querySelector('.stqm-strip-summary');
     const listEl = overlay.querySelector('.stqm-strip-list');
-    const hintEl = overlay.querySelector('.stqm-strip-hint');
+    const pickInfoEl = overlay.querySelector('.stqm-strip-pickinfo');
     const shellCb = overlay.querySelector('.stqm-strip-opt-shell');
     const unclosedCb = overlay.querySelector('.stqm-strip-opt-unclosed');
     const applyBtn = overlay.querySelector('.stqm-strip-apply');
 
+    // Selection is per-run: nothing is remembered, the dialog always starts with all groups on.
+    const selected = new Set(groups.map((_g, i) => i));
     let current = null;
 
-    const refresh = () => {
-      current = stripTagBlocks(text, groups, {
-        keepShell: shellCb.checked,
-        includeUnclosed: unclosedCb.checked,
-      });
-
-      const rows = current.details.map((d) => {
-        const label = escapeHtml(d.group.label);
-        return `
-          <div class="stqm-strip-row">
-            <span class="stqm-strip-row-label" title="${label}">${label}</span>
-            <span class="stqm-strip-row-count">${d.count} 处</span>
-          </div>
-        `;
-      });
-
-      if (current.total > 0) {
-        summaryEl.textContent = `将删除 ${current.total} 处，减少 ${current.removedChars} 字（原文 ${text.length} 字）`;
-        hintEl.style.display = '';
-      } else {
-        summaryEl.textContent = '当前内容中没有匹配到任何标签块';
-        hintEl.style.display = '';
-      }
-
-      if (invalid && invalid.length) {
-        rows.push(
-          `<div class="stqm-strip-warn">有 ${invalid.length} 行规则无法识别：${invalid
+    listEl.innerHTML =
+      groups
+        .map(
+          (g, i) => `
+            <label class="stqm-strip-row is-on" data-idx="${i}">
+              <input type="checkbox" class="stqm-strip-row-cb" data-idx="${i}" checked />
+              <span class="stqm-strip-row-label" title="${escapeHtml(g.label)}">${escapeHtml(g.label)}</span>
+              <span class="stqm-strip-row-count"></span>
+            </label>
+          `
+        )
+        .join('') +
+      (invalid && invalid.length
+        ? `<div class="stqm-strip-warn">有 ${invalid.length} 行规则无法识别：${invalid
             .map((i) => `第 ${i.line} 行（${i.reason}）`)
             .join('、')}</div>`
-        );
+        : '');
+
+    const getOpts = () => ({
+      keepShell: shellCb.checked,
+      includeUnclosed: unclosedCb.checked,
+    });
+
+    const refresh = () => {
+      const opts = getOpts();
+      const rowCounts = groups.map((g) => stripTagBlocks(text, [g], opts).total);
+
+      listEl.querySelectorAll('.stqm-strip-row').forEach((row) => {
+        const idx = Number(row.dataset.idx);
+        const countEl = row.querySelector('.stqm-strip-row-count');
+        if (countEl) countEl.textContent = `${rowCounts[idx]} 处`;
+      });
+
+      const selGroups = groups.filter((_g, i) => selected.has(i));
+      current = stripTagBlocks(text, selGroups, opts);
+
+      if (!selGroups.length) {
+        summaryEl.textContent = '没有勾选任何规则组，请至少选择一组';
+      } else if (current.total > 0) {
+        summaryEl.textContent = `将删除 ${current.total} 处，减少 ${current.removedChars} 字（原文 ${text.length} 字）`;
+      } else {
+        summaryEl.textContent = '勾选的规则组在当前内容中没有匹配到标签块';
       }
 
-      listEl.innerHTML = rows.join('');
+      pickInfoEl.textContent = `已选 ${selected.size}/${groups.length} 组`;
       applyBtn.disabled = current.total === 0;
       applyBtn.style.opacity = current.total === 0 ? '0.55' : '1';
       applyBtn.style.cursor = current.total === 0 ? 'not-allowed' : 'pointer';
@@ -289,6 +310,37 @@ function openStripTagDialog({ text, groups, invalid }) {
 
     shellCb.addEventListener('change', refresh);
     unclosedCb.addEventListener('change', refresh);
+
+    listEl.addEventListener('change', (e) => {
+      const cb = e.target.closest('.stqm-strip-row-cb');
+      if (!cb) return;
+      const idx = Number(cb.dataset.idx);
+      if (cb.checked) selected.add(idx);
+      else selected.delete(idx);
+      const row = cb.closest('.stqm-strip-row');
+      if (row) row.classList.toggle('is-on', cb.checked);
+      refresh();
+    });
+
+    overlay.querySelector('.stqm-strip-all').addEventListener('click', () => {
+      groups.forEach((_g, i) => selected.add(i));
+      listEl.querySelectorAll('.stqm-strip-row').forEach((row) => {
+        row.classList.add('is-on');
+        const cb = row.querySelector('.stqm-strip-row-cb');
+        if (cb) cb.checked = true;
+      });
+      refresh();
+    });
+
+    overlay.querySelector('.stqm-strip-none').addEventListener('click', () => {
+      selected.clear();
+      listEl.querySelectorAll('.stqm-strip-row').forEach((row) => {
+        row.classList.remove('is-on');
+        const cb = row.querySelector('.stqm-strip-row-cb');
+        if (cb) cb.checked = false;
+      });
+      refresh();
+    });
 
     isolateOverlayFromSTDrawer(overlay);
     overlay.addEventListener('click', (e) => {
