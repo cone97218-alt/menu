@@ -18,6 +18,8 @@ function buildDefaultState() {
     fullscreenHideSendForm: false,
     interceptNativeEdit: false,
     lastEditorMode: 'segmented', // 'segmented' | 'full'
+    // Raw rule list for the batch tag cleaner, one rule per line (see strip-tags.js)
+    stripTagGroups: '',
     // Empty by default: only built-in items explicitly added by the user live here
     activeBuiltinIds: [],
     // Unified display order across built-in ("builtin:<id>"), native ("native:<source>::<key>"), and custom ("custom:<id>")
@@ -59,6 +61,7 @@ const PERSIST_KEYS = [
   'fullscreenHideSendForm',
   'interceptNativeEdit',
   'lastEditorMode',
+  'stripTagGroups',
   'activeBuiltinIds',
   'menuOrder',
   'gridItems',

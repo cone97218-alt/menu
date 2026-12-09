@@ -127,6 +127,22 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
       </label>
     </div>
 
+    <div class="stqm-card">
+      <div class="stqm-card-title">批量清理标签</div>
+      <div class="stqm-row-desc" style="margin-bottom:8px;">
+        编辑器顶部扫帚按钮会按下列规则一次性删掉整块内容（分段 / 全文两种模式都可用）。每行一组：只写标签名时匹配带任意属性的同名标签；也可写「开标签 =&gt; 闭标签」匹配任意包裹标记。
+      </div>
+      <textarea class="stqm-textarea stqm-strip-tags-input" rows="6" placeholder="think&#10;&lt;状态栏&gt; =&gt; &lt;/状态栏&gt;"></textarea>
+      <div class="stqm-row-desc" style="margin-top:6px;"># 或 // 开头的行视为注释；失焦即保存。</div>
+      <div class="stqm-field-row">
+        <span class="stqm-row-label">快捷操作</span>
+        <div class="stqm-strip-btns">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-strip-example">填入示例</button>
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-strip-clear">清空</button>
+        </div>
+      </div>
+    </div>
+
     <div class="stqm-set-footer">
       <span class="stqm-version-pill"><i class="fa-solid fa-code-commit"></i> ${escapeHtml(BUILD_HASH)}</span>
       <div class="stqm-set-footer-btns">
@@ -171,6 +187,34 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
       store.update({ [sel.dataset.select]: sel.value });
     });
   });
+
+  const stripInput = contentEl.querySelector('.stqm-strip-tags-input');
+  if (stripInput) {
+    stripInput.value = store.get().stripTagGroups || '';
+    const commitStripGroups = () => {
+      if (stripInput.value === store.get().stripTagGroups) return;
+      store.update({ stripTagGroups: stripInput.value });
+    };
+    stripInput.addEventListener('change', commitStripGroups);
+    stripInput.addEventListener('blur', commitStripGroups);
+
+    const exampleBtn = contentEl.querySelector('.stqm-strip-example');
+    if (exampleBtn) {
+      exampleBtn.addEventListener('click', () => {
+        stripInput.value = '# 每行一组清理规则，示例：\nthink\n<状态栏> => </状态栏>';
+        store.update({ stripTagGroups: stripInput.value });
+        notify('info', '已填入示例规则，可按需增删');
+      });
+    }
+
+    const clearBtn = contentEl.querySelector('.stqm-strip-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        stripInput.value = '';
+        store.update({ stripTagGroups: '' });
+      });
+    }
+  }
 
   contentEl.querySelectorAll('.stqm-theme-chip[data-theme-id]').forEach((btn) => {
     btn.addEventListener('click', () => {

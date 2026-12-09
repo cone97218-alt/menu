@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: d8158dd065 | 2026-12-08T03:55:37.088Z */
+/* ST Quick Menu Bundle | Build: 0678ced135 | 2026-12-09T07:41:39.275Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "d8158dd065";
-  const BUILD_TIME = "2026-12-08T03:55:37.088Z";
+  const BUILD_HASH = "0678ced135";
+  const BUILD_TIME = "2026-12-09T07:41:39.275Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -389,6 +389,8 @@ function buildDefaultState() {
     fullscreenHideSendForm: false,
     interceptNativeEdit: false,
     lastEditorMode: 'segmented', // 'segmented' | 'full'
+    // Raw rule list for the batch tag cleaner, one rule per line (see strip-tags.js)
+    stripTagGroups: '',
     // Empty by default: only built-in items explicitly added by the user live here
     activeBuiltinIds: [],
     // Unified display order across built-in ("builtin:<id>"), native ("native:<source>::<key>"), and custom ("custom:<id>")
@@ -430,6 +432,7 @@ const PERSIST_KEYS = [
   'fullscreenHideSendForm',
   'interceptNativeEdit',
   'lastEditorMode',
+  'stripTagGroups',
   'activeBuiltinIds',
   'menuOrder',
   'gridItems',
@@ -1324,6 +1327,8 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   padding: 2px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 10%, transparent);
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
 .stqm-tab-btn {
@@ -1336,6 +1341,9 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-radius: 6px;
   cursor: pointer;
   opacity: 0.75;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
 }
 
 .stqm-tab-btn.is-active {
@@ -1347,9 +1355,24 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 .stqm-ed-findbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
+  row-gap: 6px;
   padding: 8px 16px;
   border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.12)) 60%, transparent);
+}
+
+.stqm-ed-findbar .stqm-ed-find-input,
+.stqm-ed-findbar .stqm-ed-replace-input {
+  flex: 1 1 110px;
+  min-width: 0;
+  width: auto;
+}
+
+.stqm-ed-findbar .stqm-ed-replace-all {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-left: auto;
 }
 
 .stqm-ed-body {
@@ -1476,6 +1499,173 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   color: var(--SmartThemeQuoteColor, #4a9eff);
   opacity: 1;
   font-weight: 500;
+}
+
+/* Editor header hardening: icon-only title, ellipsized message name, tabs never stack vertically */
+.stqm-editor-panel .stqm-panel-header {
+  gap: 6px;
+  overflow: hidden;
+}
+
+.stqm-editor-panel .stqm-ed-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+}
+
+.stqm-editor-panel .stqm-ed-title > i {
+  flex: 0 0 auto;
+}
+
+.stqm-editor-panel .stqm-ed-title .stqm-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stqm-editor-panel .stqm-editor-header-right {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.stqm-editor-panel .stqm-editor-header-right .stqm-icon-btn {
+  flex: 0 0 auto;
+}
+
+/* Batch tag cleaner dialog */
+.stqm-strip-dialog {
+  max-width: 460px;
+}
+
+.stqm-strip-summary {
+  margin-bottom: 6px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.stqm-strip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 12px;
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+
+.stqm-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--stqm-fg, var(--SmartThemeBodyColor, #fff)) 6%, transparent);
+  font-size: 13px;
+}
+
+.stqm-strip-row-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.stqm-strip-row-count {
+  flex: 0 0 auto;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.stqm-strip-warn {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 4px 2px;
+  color: #e0a33a;
+}
+
+.stqm-strip-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+.stqm-strip-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 2px;
+  cursor: pointer;
+}
+
+.stqm-strip-opt input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+}
+
+.stqm-strip-opt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stqm-strip-opt-title {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.stqm-strip-opt-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.6;
+}
+
+/* Editor footer must never stack 还原/取消/保存 vertically on narrow screens */
+.stqm-editor-panel .stqm-panel-footer {
+  gap: 6px;
+}
+
+.stqm-editor-panel .stqm-ed-footer-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stqm-editor-panel .stqm-ed-footer-info .stqm-ed-status {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stqm-editor-panel .stqm-ed-footer-btns {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.stqm-editor-panel .stqm-ed-footer-btns .stqm-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.stqm-strip-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 /* === Click Recorder Bar (bottom-docked by default so top-bar is never blocked) === */
@@ -2342,6 +2532,7 @@ function clearMenuThemeVars() {
     root.style.removeProperty(name);
   }
 }
+
 
 
 // ===== MODULE: modals.js =====
@@ -3507,6 +3698,320 @@ function setupNativeMenuObservers() {
 }
 
 
+// ===== MODULE: strip-tags.js =====
+// Batch tag-block cleaner for the enhanced editor (works in BOTH segmented & full mode).
+// Rules are user-maintained in Settings > 常规 > 批量清理标签 (store key: stripTagGroups).
+//
+// Rule syntax, one rule per line:
+//   think                      -> removes <think ...>...</think> (attributes allowed)
+//   <状态栏> => </状态栏>       -> removes anything wrapped by those literal markers
+//   《设定》 -> 《/设定》        -> same, '->' / '→' also accepted
+// Blank lines and lines starting with '#' or '//' are ignored.
+
+const STRIP_TAG_ARROW_RE = /\s*(?:=>|->|→|＝＞)\s*/;
+const STRIP_TAG_NAME_RE = /^[A-Za-z][\w.:-]*$/;
+
+function escapeRegExpString(str) {
+  return String(str == null ? '' : str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function parseStripTagGroups(raw) {
+  const groups = [];
+  const invalid = [];
+  const lines = String(raw == null ? '' : raw).split(/\r?\n/);
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('#') || trimmed.startsWith('//')) return;
+
+    if (STRIP_TAG_ARROW_RE.test(trimmed)) {
+      const parts = trimmed.split(STRIP_TAG_ARROW_RE);
+      const open = (parts[0] || '').trim();
+      const close = (parts[1] || '').trim();
+      if (!open || !close) {
+        invalid.push({ line: idx + 1, raw: trimmed, reason: '箭头两侧都要写完整' });
+        return;
+      }
+      groups.push({
+        mode: 'literal',
+        label: `${open} … ${close}`,
+        open,
+        close,
+        line: idx + 1,
+      });
+      return;
+    }
+
+    if (!STRIP_TAG_NAME_RE.test(trimmed)) {
+      invalid.push({ line: idx + 1, raw: trimmed, reason: '标签名只能是字母、数字、下划线、冒号或连字符' });
+      return;
+    }
+
+    groups.push({
+      mode: 'name',
+      label: `<${trimmed}> … </${trimmed}>`,
+      name: trimmed,
+      line: idx + 1,
+    });
+  });
+
+  return { groups, invalid };
+}
+
+// Locate an opening marker that has no matching closing marker anywhere after it.
+function findUnclosedStart(str, openToken, closeToken, openIsRegex) {
+  const lower = str.toLowerCase();
+  const openRe = openIsRegex
+    ? new RegExp(openToken, 'gi')
+    : null;
+  const closeNeedle = closeToken.toLowerCase();
+
+  if (!openIsRegex) {
+    let from = 0;
+    while (from < lower.length) {
+      const openIdx = lower.indexOf(openToken.toLowerCase(), from);
+      if (openIdx === -1) return null;
+      const after = openIdx + openToken.length;
+      const closeIdx = lower.indexOf(closeNeedle, after);
+      if (closeIdx === -1) return { start: openIdx, openText: str.slice(openIdx, after) };
+      from = closeIdx + closeNeedle.length;
+    }
+    return null;
+  }
+
+  let m;
+  while ((m = openRe.exec(str))) {
+    const after = m.index + m[0].length;
+    const closeIdx = lower.indexOf(closeNeedle, after);
+    if (closeIdx === -1) return { start: m.index, openText: m[0] };
+    openRe.lastIndex = closeIdx + closeNeedle.length;
+  }
+  return null;
+}
+
+// Stack-based matcher for <tag ...> ... </tag>, so same-name nesting is removed as one block.
+function stripNameTagBlocks(str, name, keepShell, includeUnclosed) {
+  const re = new RegExp('<' + name + '(?:\\s[^>]*)?>|</' + name + '\\s*>', 'gi');
+  const ranges = [];
+  let depth = 0;
+  let start = -1;
+  let openText = '';
+  let m;
+
+  while ((m = re.exec(str))) {
+    const isClose = m[0].charAt(1) === '/';
+    if (!isClose) {
+      if (depth === 0) {
+        start = m.index;
+        openText = m[0];
+      }
+      depth += 1;
+    } else if (depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        ranges.push({ start, end: m.index + m[0].length, openText, closeText: m[0] });
+      }
+    }
+  }
+
+  if (includeUnclosed && depth > 0 && start >= 0) {
+    ranges.push({ start, end: str.length, openText, closeText: '' });
+  }
+
+  if (!ranges.length) return { text: str, hits: 0 };
+
+  let out = '';
+  let cursor = 0;
+  for (const r of ranges) {
+    out += str.slice(cursor, r.start);
+    if (keepShell) out += r.openText + r.closeText;
+    cursor = r.end;
+  }
+  out += str.slice(cursor);
+
+  return { text: out, hits: ranges.length };
+}
+
+function stripTagBlocks(text, groups, options) {
+  const opts = options || {};
+  const includeUnclosed = !!opts.includeUnclosed;
+  const keepShell = !!opts.keepShell;
+  const source = String(text == null ? '' : text);
+
+  let out = source;
+  const details = [];
+  let total = 0;
+  let removedChars = 0;
+
+  for (const g of groups) {
+    const lenBefore = out.length;
+    let hits = 0;
+
+    if (g.mode === 'name') {
+      const res = stripNameTagBlocks(out, g.name, keepShell, includeUnclosed);
+      out = res.text;
+      hits = res.hits;
+    } else {
+      const openSrc = escapeRegExpString(g.open);
+      const closeSrc = escapeRegExpString(g.close);
+      const re = new RegExp('(' + openSrc + ')[\\s\\S]*?(' + closeSrc + ')', 'g');
+      for (let pass = 0; pass < 6; pass++) {
+        let passHits = 0;
+        out = out.replace(re, (_m, openText, closeText) => {
+          passHits += 1;
+          return keepShell ? openText + closeText : '';
+        });
+        hits += passHits;
+        if (passHits === 0 || keepShell) break;
+      }
+
+      if (includeUnclosed) {
+        const cut = findUnclosedStart(out, g.open, g.close, false);
+        if (cut) {
+          out = out.slice(0, cut.start) + (keepShell ? cut.openText : '');
+          hits += 1;
+        }
+      }
+    }
+
+    if (hits > 0) {
+      total += hits;
+      removedChars += lenBefore - out.length;
+    }
+    details.push({ group: g, count: hits });
+  }
+
+  return { text: out, total, removedChars, details };
+}
+
+function openStripTagDialog({ text, groups, invalid }) {
+  return new Promise((resolve) => {
+    const overlay = doc.createElement('div');
+    overlay.className = 'stqm-modal-overlay';
+    overlay.innerHTML = `
+      <div class="stqm-dialog stqm-strip-dialog" role="dialog" aria-modal="true">
+        <div class="stqm-dialog-header">
+          <span class="stqm-dialog-title"><i class="fa-solid fa-broom"></i> 批量清理标签内容</span>
+          <button type="button" class="stqm-icon-btn stqm-dialog-close" aria-label="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="stqm-dialog-body">
+          <div class="stqm-row-desc stqm-strip-summary"></div>
+          <div class="stqm-strip-list"></div>
+          <label class="stqm-strip-opt">
+            <input type="checkbox" class="stqm-strip-opt-shell" />
+            <span class="stqm-strip-opt-meta">
+              <span class="stqm-strip-opt-title">保留标签外壳</span>
+              <span class="stqm-strip-opt-desc">只删标签内部内容，保留开始与结束标记</span>
+            </span>
+          </label>
+          <label class="stqm-strip-opt">
+            <input type="checkbox" class="stqm-strip-opt-unclosed" />
+            <span class="stqm-strip-opt-meta">
+              <span class="stqm-strip-opt-title">同时清理未闭合标签</span>
+              <span class="stqm-strip-opt-desc">从没有结束标记的开标签一直删到文末</span>
+            </span>
+          </label>
+          <div class="stqm-row-desc stqm-strip-hint">规则在 「设置 → 消息菜单 → 常规 → 批量清理标签」 中维护，清理后可点底部「还原」回到修改前。</div>
+        </div>
+        <div class="stqm-dialog-footer">
+          <button type="button" class="stqm-btn stqm-btn-ghost stqm-dialog-cancel">取消</button>
+          <button type="button" class="stqm-btn stqm-btn-primary stqm-strip-apply">清理</button>
+        </div>
+      </div>
+    `;
+
+    const summaryEl = overlay.querySelector('.stqm-strip-summary');
+    const listEl = overlay.querySelector('.stqm-strip-list');
+    const hintEl = overlay.querySelector('.stqm-strip-hint');
+    const shellCb = overlay.querySelector('.stqm-strip-opt-shell');
+    const unclosedCb = overlay.querySelector('.stqm-strip-opt-unclosed');
+    const applyBtn = overlay.querySelector('.stqm-strip-apply');
+
+    let current = null;
+
+    const refresh = () => {
+      current = stripTagBlocks(text, groups, {
+        keepShell: shellCb.checked,
+        includeUnclosed: unclosedCb.checked,
+      });
+
+      const rows = current.details.map((d) => {
+        const label = escapeHtml(d.group.label);
+        return `
+          <div class="stqm-strip-row">
+            <span class="stqm-strip-row-label" title="${label}">${label}</span>
+            <span class="stqm-strip-row-count">${d.count} 处</span>
+          </div>
+        `;
+      });
+
+      if (current.total > 0) {
+        summaryEl.textContent = `将删除 ${current.total} 处，减少 ${current.removedChars} 字（原文 ${text.length} 字）`;
+        hintEl.style.display = '';
+      } else {
+        summaryEl.textContent = '当前内容中没有匹配到任何标签块';
+        hintEl.style.display = '';
+      }
+
+      if (invalid && invalid.length) {
+        rows.push(
+          `<div class="stqm-strip-warn">有 ${invalid.length} 行规则无法识别：${invalid
+            .map((i) => `第 ${i.line} 行（${i.reason}）`)
+            .join('、')}</div>`
+        );
+      }
+
+      listEl.innerHTML = rows.join('');
+      applyBtn.disabled = current.total === 0;
+      applyBtn.style.opacity = current.total === 0 ? '0.55' : '1';
+      applyBtn.style.cursor = current.total === 0 ? 'not-allowed' : 'pointer';
+    };
+
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      doc.removeEventListener('keydown', onKeyDown, true);
+      overlay.classList.remove('is-open');
+      setTimeout(() => overlay.remove(), 140);
+      resolve(result);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish(null);
+      }
+    };
+
+    shellCb.addEventListener('change', refresh);
+    unclosedCb.addEventListener('change', refresh);
+
+    isolateOverlayFromSTDrawer(overlay);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) finish(null);
+    });
+    overlay.querySelector('.stqm-dialog-close').addEventListener('click', () => finish(null));
+    overlay.querySelector('.stqm-dialog-cancel').addEventListener('click', () => finish(null));
+    applyBtn.addEventListener('click', () => {
+      if (!current || current.total === 0) return;
+      finish({ text: current.text, stats: current });
+    });
+
+    refresh();
+
+    doc.addEventListener('keydown', onKeyDown, true);
+    doc.body.appendChild(overlay);
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+  });
+}
+
+
 // ===== MODULE: editor.js =====
 // Dual-mode Enhanced Message Editor:
 // 1. Segmented Card View (lossless source-based splitting with code-fence & <think> protection)
@@ -3698,12 +4203,11 @@ function openEnhancedEditor(mesId, options = {}) {
   overlay.id = 'stqm-editor-overlay';
   overlay.className = 'stqm-modal-overlay';
   overlay.innerHTML = `
-    <div class="stqm-panel stqm-editor-panel" role="dialog" aria-modal="true">
+    <div class="stqm-panel stqm-editor-panel" role="dialog" aria-modal="true" aria-label="编辑消息">
       <div class="stqm-panel-header">
-        <div class="stqm-panel-title">
-          <i class="fa-solid fa-pen-to-square"></i>
-          <span>编辑消息</span>
-          <span class="stqm-badge">#${mesId} · ${escapeHtml(charName)}</span>
+        <div class="stqm-panel-title stqm-ed-title">
+          <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+          <span class="stqm-badge" title="#${mesId} · ${escapeHtml(charName)}">#${mesId} · ${escapeHtml(charName)}</span>
         </div>
         <div class="stqm-editor-header-right">
           <div class="stqm-segmented-tabs">
@@ -3712,6 +4216,9 @@ function openEnhancedEditor(mesId, options = {}) {
           </div>
           <button type="button" class="stqm-icon-btn stqm-ed-find-toggle" title="查找与替换">
             <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+          <button type="button" class="stqm-icon-btn stqm-ed-strip" title="批量清理标签内容">
+            <i class="fa-solid fa-broom"></i>
           </button>
           <button type="button" class="stqm-icon-btn stqm-ed-close" aria-label="关闭">
             <i class="fa-solid fa-xmark"></i>
@@ -3971,6 +4478,8 @@ function openEnhancedEditor(mesId, options = {}) {
   }
 
   const onKeyDown = (e) => {
+    // A nested dialog (e.g. batch tag cleaner) owns the keyboard while it is open
+    if (doc.querySelector('.stqm-strip-dialog')) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -4008,15 +4517,45 @@ function openEnhancedEditor(mesId, options = {}) {
     }
     const after = parts.join(replacement);
     currentText = after;
+    segments = parseSourceIntoSegments(after);
+    activeSegIdx = -1;
     if (mode === 'full') {
       fullTextarea.value = after;
     } else {
-      segments = parseSourceIntoSegments(after);
-      activeSegIdx = -1;
       renderSegments();
     }
     updateStatus();
     notify('success', `已替换 ${count} 处`);
+  });
+
+  overlay.querySelector('.stqm-ed-strip').addEventListener('click', async () => {
+    const parsed = parseStripTagGroups(store.get().stripTagGroups);
+    if (!parsed.groups.length) {
+      notify('warning', '还没有配置清理规则：设置 → 消息菜单 → 常规 → 批量清理标签');
+      return;
+    }
+    const before = getLatestText();
+    const result = await openStripTagDialog({
+      text: before,
+      groups: parsed.groups,
+      invalid: parsed.invalid,
+    });
+    if (!result) return;
+    const after = result.text;
+    if (after === before) {
+      notify('info', '没有匹配到需要清理的标签块');
+      return;
+    }
+    currentText = after;
+    segments = parseSourceIntoSegments(after);
+    activeSegIdx = -1;
+    if (mode === 'full') {
+      fullTextarea.value = after;
+    } else {
+      renderSegments();
+    }
+    updateStatus();
+    notify('success', `已清理 ${result.stats.total} 处标签内容，减少 ${before.length - after.length} 字`);
   });
 
   fullTextarea.addEventListener('input', updateStatus);
@@ -5158,6 +5697,22 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
       </label>
     </div>
 
+    <div class="stqm-card">
+      <div class="stqm-card-title">批量清理标签</div>
+      <div class="stqm-row-desc" style="margin-bottom:8px;">
+        编辑器顶部扫帚按钮会按下列规则一次性删掉整块内容（分段 / 全文两种模式都可用）。每行一组：只写标签名时匹配带任意属性的同名标签；也可写「开标签 =&gt; 闭标签」匹配任意包裹标记。
+      </div>
+      <textarea class="stqm-textarea stqm-strip-tags-input" rows="6" placeholder="think&#10;&lt;状态栏&gt; =&gt; &lt;/状态栏&gt;"></textarea>
+      <div class="stqm-row-desc" style="margin-top:6px;"># 或 // 开头的行视为注释；失焦即保存。</div>
+      <div class="stqm-field-row">
+        <span class="stqm-row-label">快捷操作</span>
+        <div class="stqm-strip-btns">
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-strip-example">填入示例</button>
+          <button type="button" class="stqm-btn stqm-btn-sm stqm-btn-ghost stqm-strip-clear">清空</button>
+        </div>
+      </div>
+    </div>
+
     <div class="stqm-set-footer">
       <span class="stqm-version-pill"><i class="fa-solid fa-code-commit"></i> ${escapeHtml(BUILD_HASH)}</span>
       <div class="stqm-set-footer-btns">
@@ -5202,6 +5757,34 @@ function renderSettingsGeneralTab(contentEl, onRerender) {
       store.update({ [sel.dataset.select]: sel.value });
     });
   });
+
+  const stripInput = contentEl.querySelector('.stqm-strip-tags-input');
+  if (stripInput) {
+    stripInput.value = store.get().stripTagGroups || '';
+    const commitStripGroups = () => {
+      if (stripInput.value === store.get().stripTagGroups) return;
+      store.update({ stripTagGroups: stripInput.value });
+    };
+    stripInput.addEventListener('change', commitStripGroups);
+    stripInput.addEventListener('blur', commitStripGroups);
+
+    const exampleBtn = contentEl.querySelector('.stqm-strip-example');
+    if (exampleBtn) {
+      exampleBtn.addEventListener('click', () => {
+        stripInput.value = '# 每行一组清理规则，示例：\nthink\n<状态栏> => </状态栏>';
+        store.update({ stripTagGroups: stripInput.value });
+        notify('info', '已填入示例规则，可按需增删');
+      });
+    }
+
+    const clearBtn = contentEl.querySelector('.stqm-strip-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        stripInput.value = '';
+        store.update({ stripTagGroups: '' });
+      });
+    }
+  }
 
   contentEl.querySelectorAll('.stqm-theme-chip[data-theme-id]').forEach((btn) => {
     btn.addEventListener('click', () => {

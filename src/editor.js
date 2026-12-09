@@ -188,12 +188,11 @@ function openEnhancedEditor(mesId, options = {}) {
   overlay.id = 'stqm-editor-overlay';
   overlay.className = 'stqm-modal-overlay';
   overlay.innerHTML = `
-    <div class="stqm-panel stqm-editor-panel" role="dialog" aria-modal="true">
+    <div class="stqm-panel stqm-editor-panel" role="dialog" aria-modal="true" aria-label="编辑消息">
       <div class="stqm-panel-header">
-        <div class="stqm-panel-title">
-          <i class="fa-solid fa-pen-to-square"></i>
-          <span>编辑消息</span>
-          <span class="stqm-badge">#${mesId} · ${escapeHtml(charName)}</span>
+        <div class="stqm-panel-title stqm-ed-title">
+          <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+          <span class="stqm-badge" title="#${mesId} · ${escapeHtml(charName)}">#${mesId} · ${escapeHtml(charName)}</span>
         </div>
         <div class="stqm-editor-header-right">
           <div class="stqm-segmented-tabs">
@@ -202,6 +201,9 @@ function openEnhancedEditor(mesId, options = {}) {
           </div>
           <button type="button" class="stqm-icon-btn stqm-ed-find-toggle" title="查找与替换">
             <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+          <button type="button" class="stqm-icon-btn stqm-ed-strip" title="批量清理标签内容">
+            <i class="fa-solid fa-broom"></i>
           </button>
           <button type="button" class="stqm-icon-btn stqm-ed-close" aria-label="关闭">
             <i class="fa-solid fa-xmark"></i>
@@ -461,6 +463,8 @@ function openEnhancedEditor(mesId, options = {}) {
   }
 
   const onKeyDown = (e) => {
+    // A nested dialog (e.g. batch tag cleaner) owns the keyboard while it is open
+    if (doc.querySelector('.stqm-strip-dialog')) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -498,15 +502,45 @@ function openEnhancedEditor(mesId, options = {}) {
     }
     const after = parts.join(replacement);
     currentText = after;
+    segments = parseSourceIntoSegments(after);
+    activeSegIdx = -1;
     if (mode === 'full') {
       fullTextarea.value = after;
     } else {
-      segments = parseSourceIntoSegments(after);
-      activeSegIdx = -1;
       renderSegments();
     }
     updateStatus();
     notify('success', `已替换 ${count} 处`);
+  });
+
+  overlay.querySelector('.stqm-ed-strip').addEventListener('click', async () => {
+    const parsed = parseStripTagGroups(store.get().stripTagGroups);
+    if (!parsed.groups.length) {
+      notify('warning', '还没有配置清理规则：设置 → 消息菜单 → 常规 → 批量清理标签');
+      return;
+    }
+    const before = getLatestText();
+    const result = await openStripTagDialog({
+      text: before,
+      groups: parsed.groups,
+      invalid: parsed.invalid,
+    });
+    if (!result) return;
+    const after = result.text;
+    if (after === before) {
+      notify('info', '没有匹配到需要清理的标签块');
+      return;
+    }
+    currentText = after;
+    segments = parseSourceIntoSegments(after);
+    activeSegIdx = -1;
+    if (mode === 'full') {
+      fullTextarea.value = after;
+    } else {
+      renderSegments();
+    }
+    updateStatus();
+    notify('success', `已清理 ${result.stats.total} 处标签内容，减少 ${before.length - after.length} 字`);
   });
 
   fullTextarea.addEventListener('input', updateStatus);

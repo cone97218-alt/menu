@@ -633,6 +633,8 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   padding: 2px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 10%, transparent);
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
 .stqm-tab-btn {
@@ -645,6 +647,9 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   border-radius: 6px;
   cursor: pointer;
   opacity: 0.75;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
 }
 
 .stqm-tab-btn.is-active {
@@ -656,9 +661,24 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
 .stqm-ed-findbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
+  row-gap: 6px;
   padding: 8px 16px;
   border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255,255,255,0.12)) 60%, transparent);
+}
+
+.stqm-ed-findbar .stqm-ed-find-input,
+.stqm-ed-findbar .stqm-ed-replace-input {
+  flex: 1 1 110px;
+  min-width: 0;
+  width: auto;
+}
+
+.stqm-ed-findbar .stqm-ed-replace-all {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-left: auto;
 }
 
 .stqm-ed-body {
@@ -785,6 +805,173 @@ body.stqm-fullscreen-mode.stqm-fullscreen-hide-send #sheating {
   color: var(--SmartThemeQuoteColor, #4a9eff);
   opacity: 1;
   font-weight: 500;
+}
+
+/* Editor header hardening: icon-only title, ellipsized message name, tabs never stack vertically */
+.stqm-editor-panel .stqm-panel-header {
+  gap: 6px;
+  overflow: hidden;
+}
+
+.stqm-editor-panel .stqm-ed-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+}
+
+.stqm-editor-panel .stqm-ed-title > i {
+  flex: 0 0 auto;
+}
+
+.stqm-editor-panel .stqm-ed-title .stqm-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stqm-editor-panel .stqm-editor-header-right {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.stqm-editor-panel .stqm-editor-header-right .stqm-icon-btn {
+  flex: 0 0 auto;
+}
+
+/* Batch tag cleaner dialog */
+.stqm-strip-dialog {
+  max-width: 460px;
+}
+
+.stqm-strip-summary {
+  margin-bottom: 6px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.stqm-strip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 12px;
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+
+.stqm-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--stqm-fg, var(--SmartThemeBodyColor, #fff)) 6%, transparent);
+  font-size: 13px;
+}
+
+.stqm-strip-row-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.stqm-strip-row-count {
+  flex: 0 0 auto;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.stqm-strip-warn {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 4px 2px;
+  color: #e0a33a;
+}
+
+.stqm-strip-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+.stqm-strip-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 2px;
+  cursor: pointer;
+}
+
+.stqm-strip-opt input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--stqm-accent, var(--SmartThemeQuoteColor, #4a9eff));
+}
+
+.stqm-strip-opt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stqm-strip-opt-title {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.stqm-strip-opt-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.6;
+}
+
+/* Editor footer must never stack 还原/取消/保存 vertically on narrow screens */
+.stqm-editor-panel .stqm-panel-footer {
+  gap: 6px;
+}
+
+.stqm-editor-panel .stqm-ed-footer-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stqm-editor-panel .stqm-ed-footer-info .stqm-ed-status {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stqm-editor-panel .stqm-ed-footer-btns {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.stqm-editor-panel .stqm-ed-footer-btns .stqm-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.stqm-strip-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 /* === Click Recorder Bar (bottom-docked by default so top-bar is never blocked) === */
@@ -1651,3 +1838,4 @@ function clearMenuThemeVars() {
     root.style.removeProperty(name);
   }
 }
+

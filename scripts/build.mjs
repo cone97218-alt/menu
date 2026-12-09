@@ -20,6 +20,7 @@ const MODULE_ORDER = [
   'modals.js',
   // Feature modules
   'native-menus.js',
+  'strip-tags.js',
   'editor.js',
   'picker.js',
   'actions.js',
