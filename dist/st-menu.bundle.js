@@ -1,8 +1,8 @@
-/* ST Quick Menu Bundle | Build: b9c24c884c | 2026-12-09T07:49:04.939Z */
+/* ST Quick Menu Bundle | Build: 97a467ad63 | 2026-12-17T10:36:04.201Z */
 (function () {
   'use strict';
-  const BUILD_HASH = "b9c24c884c";
-  const BUILD_TIME = "2026-12-09T07:49:04.939Z";
+  const BUILD_HASH = "97a467ad63";
+  const BUILD_TIME = "2026-12-17T10:36:04.201Z";
 // ===== MODULE: constants.js =====
 const SCRIPT_ID = 'st-quick-menu';
 const RUNTIME_SYM = Symbol.for('st-quick-menu-runtime');
@@ -4234,6 +4234,11 @@ function parseSourceIntoSegments(rawText) {
   return blocks.length ? blocks : [{ text: '', sep: '', kind: 'text' }];
 }
 
+const ICON_DELETE_ABOVE =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12.5h11M5.5 3.5l5 5M10.5 3.5l-5 5"/></svg>';
+const ICON_DELETE_BELOW =
+  '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11M5.5 7.5l5 5M10.5 7.5l-5 5"/></svg>';
+
 function joinSegmentsToSource(segments) {
   let out = '';
   for (let i = 0; i < segments.length; i++) {
@@ -4404,6 +4409,8 @@ function openEnhancedEditor(mesId, options = {}) {
               <button type="button" class="stqm-icon-btn" data-act="down" title="下移" ${idx === segments.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
               <button type="button" class="stqm-icon-btn" data-act="insert" title="在下方插入段落"><i class="fa-solid fa-plus"></i></button>
               <button type="button" class="stqm-icon-btn" data-act="merge" title="与下一段合并" ${idx === segments.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-object-group"></i></button>
+              <button type="button" class="stqm-icon-btn is-danger" data-act="delete-above" title="删除这段以上" ${idx === 0 ? 'disabled' : ''}>${ICON_DELETE_ABOVE}</button>
+              <button type="button" class="stqm-icon-btn is-danger" data-act="delete-below" title="删除这段以下" ${idx === segments.length - 1 ? 'disabled' : ''}>${ICON_DELETE_BELOW}</button>
               <button type="button" class="stqm-icon-btn is-danger" data-act="delete" title="删除本段"><i class="fa-regular fa-trash-can"></i></button>
               <button type="button" class="stqm-icon-btn is-ok" data-act="done" title="收起"><i class="fa-solid fa-check"></i></button>
             </div>
@@ -4428,6 +4435,8 @@ function openEnhancedEditor(mesId, options = {}) {
             <span class="stqm-seg-num">第 ${idx + 1} 段 ${kindTag}</span>
             <div class="stqm-seg-actions">
               <button type="button" class="stqm-icon-btn" data-act="insert" title="在下方插入段落"><i class="fa-solid fa-plus"></i></button>
+              <button type="button" class="stqm-icon-btn is-danger" data-act="delete-above" title="删除这段以上" ${idx === 0 ? 'disabled' : ''}>${ICON_DELETE_ABOVE}</button>
+              <button type="button" class="stqm-icon-btn is-danger" data-act="delete-below" title="删除这段以下" ${idx === segments.length - 1 ? 'disabled' : ''}>${ICON_DELETE_BELOW}</button>
               <button type="button" class="stqm-icon-btn is-danger" data-act="delete" title="删除本段"><i class="fa-regular fa-trash-can"></i></button>
             </div>
           </div>
@@ -4446,6 +4455,16 @@ function openEnhancedEditor(mesId, options = {}) {
           } else if (act === 'insert') {
             segments.splice(idx + 1, 0, { text: '', sep: seg.sep || '\n\n', kind: 'text' });
             activeSegIdx = idx + 1;
+            renderSegments();
+            updateStatus();
+          } else if (act === 'delete-above' && idx > 0) {
+            segments.splice(0, idx);
+            activeSegIdx = activeSegIdx >= idx ? activeSegIdx - idx : -1;
+            renderSegments();
+            updateStatus();
+          } else if (act === 'delete-below' && idx < segments.length - 1) {
+            segments.splice(idx + 1);
+            if (activeSegIdx > idx) activeSegIdx = -1;
             renderSegments();
             updateStatus();
           } else if (act === 'delete') {
